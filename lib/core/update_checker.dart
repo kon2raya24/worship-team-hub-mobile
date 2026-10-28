@@ -250,6 +250,9 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
         _status = 'Preparing…';
       });
     }
+    // Created up front so Cancel/dispose during the "Preparing…" awaits
+    // below still aborts the download that follows.
+    final cancel = _cancel = CancelToken();
     try {
       // Only ever pull the APK over TLS.
       if (!widget.url.startsWith('https://')) {
@@ -269,11 +272,10 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
       final file = File(path);
       if (await file.exists()) await file.delete();
 
-      _cancel = CancelToken();
       await _dio.download(
         widget.url,
         path,
-        cancelToken: _cancel,
+        cancelToken: cancel,
         onReceiveProgress: (received, total) {
           if (!mounted || total <= 0) return;
           setState(() {
@@ -287,6 +289,7 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
         },
       );
 
+      if (!mounted || cancel.isCancelled) return;
       final result = await OpenFilex.open(path);
       if (result.type != ResultType.done) {
         throw 'Could not open the installer: ${result.message}';

@@ -11,12 +11,14 @@ const flatNotes = [
   'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
 ];
 
+const _enharmonics = {'Cb': 11, 'Fb': 4, 'E#': 5, 'B#': 0};
+
 /// Pitch class (0-11) for a note name; null if unrecognized.
 int? pitchClass(String note) {
   final s = sharpNotes.indexOf(note);
   if (s != -1) return s;
   final f = flatNotes.indexOf(note);
-  return f == -1 ? null : f;
+  return f == -1 ? _enharmonics[note] : f;
 }
 
 class ParsedSong {
@@ -91,12 +93,13 @@ class ChordPro {
           currentLabel = value;
           continue;
         }
-        if (name.startsWith('start_of_')) {
+        if (name.startsWith('start_of_') || _shortStarts.containsKey(name)) {
           flush();
-          currentLabel = _humanizeSection(name.substring('start_of_'.length));
+          currentLabel = _shortStarts[name] ??
+              _humanizeSection(name.substring('start_of_'.length));
           continue;
         }
-        if (name.startsWith('end_of_')) {
+        if (name.startsWith('end_of_') || _shortEnds.contains(name)) {
           flush();
           continue;
         }
@@ -144,16 +147,35 @@ class ChordPro {
     return ChordLine(segments);
   }
 
+  static const _shortStarts = {
+    'soc': 'Chorus',
+    'sov': 'Verse',
+    'sob': 'Bridge',
+    'sot': 'Tab',
+  };
+  static const _shortEnds = {'eoc', 'eov', 'eob', 'eot'};
+
   static String _humanizeSection(String s) {
     if (s.isEmpty) return s;
     return s[0].toUpperCase() + s.substring(1).replaceAll('_', ' ');
   }
 
   /// Returns a new ParsedSong with every chord transposed by [semitones].
-  /// Positive = up, negative = down.
-  static ParsedSong transpose(ParsedSong song, int semitones) {
+  /// Positive = up, negative = down. Sharps vs flats follow the key being
+  /// moved *to* (G +3 → Bb, not A#). [fallbackKey] (the song's stored key)
+  /// stands in when the chart has no {key} directive, and is written into
+  /// the result's key so the displayed key moves with the chords.
+  static ParsedSong transpose(
+    ParsedSong song,
+    int semitones, {
+    String? fallbackKey,
+  }) {
     if (semitones == 0) return song;
-    final useFlats = _shouldPreferFlats(song);
+    final key = song.directives['key'] ?? fallbackKey;
+    final target =
+        key == null || key.isEmpty ? null : transposeChord(key, semitones, false);
+    final useFlats =
+        (target == null ? null : keyPrefersFlats(target)) ?? _shouldPreferFlats(song);
     final newSections = song.sections.map((sec) {
       final newLines = sec.lines.map((line) {
         final newSegs = line.segments.map((seg) {
@@ -169,11 +191,21 @@ class ChordPro {
     }).toList();
 
     final newDirectives = Map<String, String>.from(song.directives);
-    final oldKey = newDirectives['key'];
-    if (oldKey != null && oldKey.isNotEmpty) {
-      newDirectives['key'] = transposeChord(oldKey, semitones, useFlats);
+    if (key != null && key.isNotEmpty) {
+      newDirectives['key'] = transposeChord(key, semitones, useFlats);
     }
     return ParsedSong(directives: newDirectives, sections: newSections);
+  }
+
+  /// Whether chords in [key] read with flats: Db/Eb/F/Ab/Bb majors and
+  /// Cm/Dm/Ebm/Fm/Gm/Bbm minors. Null if [key] isn't a recognizable key.
+  static bool? keyPrefersFlats(String key) {
+    final parsed = _parseRoot(key);
+    if (parsed == null) return null;
+    final (pc, suffix) = parsed;
+    final minor = suffix.startsWith('m') && !suffix.startsWith('maj');
+    return (minor ? const {0, 2, 3, 5, 7, 10} : const {1, 3, 5, 8, 10})
+        .contains(pc);
   }
 
   static bool _shouldPreferFlats(ParsedSong song) {

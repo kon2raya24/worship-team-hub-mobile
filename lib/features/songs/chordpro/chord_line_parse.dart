@@ -66,8 +66,10 @@ String convertChordOverLyrics(String input) {
     }
 
     final section = _sectionRe.firstMatch(trimmed);
-    if (section != null) {
-      final name = (section.group(1) ?? '').trim();
+    // "[Verse 1]" is a section header; "[G]Amazing grace" is already inline
+    // ChordPro and passes through untouched.
+    final name = (section?.group(1) ?? '').trim();
+    if (section != null && !_chordToken.hasMatch(name)) {
       result.add('{comment: $name}');
       final rest = section.group(2);
       if (rest != null && rest.trim().isNotEmpty) result.add(rest);
@@ -76,10 +78,9 @@ String convertChordOverLyrics(String input) {
     }
 
     if (_isChordLine(line)) {
-      var j = i + 1;
-      while (j < lines.length && lines[j].trim().isEmpty) {
-        j++;
-      }
+      // Only the line directly below is the lyric; a blank line in between
+      // means the chords stand alone (and the blank is kept).
+      final j = i + 1;
       final next = j < lines.length ? lines[j] : null;
       final nextTrim = next?.trim() ?? '';
       final nextIsLyric = next != null &&

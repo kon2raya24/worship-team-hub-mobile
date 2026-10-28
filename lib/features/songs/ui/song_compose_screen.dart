@@ -90,8 +90,10 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
       'artist': _artist.text.trim(),
       'originalKey': _key.text.trim(),
       'bpm': int.tryParse(_bpm.text.trim()),
+      // Comma-separated, like the web — "christmas eve" stays one tag.
       'tags': _tags.text
-          .split(RegExp(r'[,\s]+'))
+          .split(',')
+          .map((t) => t.trim())
           .where((t) => t.isNotEmpty)
           .toList(),
       'chordpro': _chordpro.text,

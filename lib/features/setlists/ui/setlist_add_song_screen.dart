@@ -34,19 +34,11 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
     final song = _selected;
     if (song == null) return;
     setState(() => _busy = true);
-    // Fetch current positions and append at the end.
-    final existing = await ref
-        .read(appDbProvider)
-        .getSetlistSongs(widget.setlistId);
-    final nextPos = existing.isEmpty
-        ? 1
-        : existing.map((s) => s.position).reduce((a, b) => a > b ? a : b) + 1;
     final key =
         _key.text.trim().isEmpty ? song.originalKey : _key.text.trim();
     final ok = await ref.read(syncServiceProvider).addSongToSetlist(
           widget.setlistId,
           song.id,
-          nextPos,
           playedInKey: key,
         );
     if (!mounted) return;

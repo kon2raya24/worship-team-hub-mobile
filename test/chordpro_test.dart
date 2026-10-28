@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:worship_team_hub/features/songs/chordpro/chord_line_parse.dart';
 import 'package:worship_team_hub/features/songs/chordpro/chordpro.dart';
 
 void main() {
@@ -112,6 +113,45 @@ void main() {
         back.sections.first.lines.first.segments.map((s) => s.chord).toList(),
         ['D', 'G'],
       );
+    });
+  });
+
+  group('fixes', () {
+    List<String> chords(ParsedSong s) => [
+          for (final sec in s.sections)
+            for (final l in sec.lines)
+              for (final seg in l.segments)
+                if (seg.chord != null) seg.chord!,
+        ];
+
+    test('spelling follows the target key (G +3 is Bb, not A#)', () {
+      final t = ChordPro.transpose(ChordPro.parse('{key: G}\n[G]a [D]b [Em]c'), 3);
+      expect(t.key, 'Bb');
+      expect(chords(t), ['Bb', 'F', 'Gm']);
+    });
+
+    test('stored key stands in when the chart has no {key}', () {
+      final t = ChordPro.transpose(ChordPro.parse('[G]a'), 2, fallbackKey: 'G');
+      expect(t.key, 'A');
+    });
+
+    test('{soc}/{eoc} label the chorus', () {
+      final s = ChordPro.parse('{soc}\n[G]la\n{eoc}');
+      expect(s.sections.first.label, 'Chorus');
+    });
+
+    test('Cb / E# transpose', () {
+      expect(ChordPro.transposeChord('E#', 1, false), 'F#');
+      expect(ChordPro.transposeChord('Cb', 1, false), 'C');
+    });
+
+    test('converter leaves inline ChordPro alone', () {
+      expect(convertChordOverLyrics('[G]Amazing grace'), '[G]Amazing grace');
+      expect(convertChordOverLyrics('[Verse 1]'), '{comment: Verse 1}');
+    });
+
+    test('chord line + blank + lyric is not merged', () {
+      expect(convertChordOverLyrics('G   D\n\nAmazing'), '[G] [D]\n\nAmazing');
     });
   });
 }

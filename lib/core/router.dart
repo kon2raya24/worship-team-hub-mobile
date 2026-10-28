@@ -52,7 +52,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   final authSub =
       supabase.auth.onAuthStateChange.listen((_) => refresh.bump());
   ref.listen<bool>(effectiveSignedInProvider, (_, __) => refresh.bump());
-  ref.listen<bool>(mfaPendingProvider, (_, __) => refresh.bump());
   ref.onDispose(() {
     authSub.cancel();
     refresh.dispose();
@@ -70,7 +69,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         return unauthOk.contains(loc) ? null : '/login';
       }
       // Second factor still owed → hold the user on /mfa until they verify.
-      if (ref.read(mfaPendingProvider)) {
+      if (sessionOwesMfa()) {
         return loc == '/mfa' ? null : '/mfa';
       }
       if (loc == '/mfa' || loc == '/login') return '/';

@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthenticatorAssuranceLevels, FactorStatus;
 
 import '../../../core/supabase_client.dart';
 import '../../../core/theme.dart';
@@ -160,21 +158,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           if (mounted) setState(() => _hasStoredCredentials = false);
         }
       }
-      // If the account has a verified second factor, hold for the code step —
-      // the router redirects to /mfa while mfaPendingProvider is true.
-      // listFactors() (network) is the reliable source of truth; the synchronous
-      // AAL getter tells us the session is still at aal1.
-      final factors = await supabase.auth.mfa.listFactors();
-      final hasVerifiedFactor =
-          factors.totp.any((f) => f.status == FactorStatus.verified);
-      final aal = supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (hasVerifiedFactor &&
-          aal.currentLevel == AuthenticatorAssuranceLevels.aal1) {
-        ref.read(mfaPendingProvider.notifier).state = true;
-        return;
-      }
-      ref.read(mfaPendingProvider.notifier).state = false;
-      if (!mounted) return;
+      // Second factor still owed → the router holds the user on /mfa (see
+      // sessionOwesMfa); skip the biometric offer until they've verified.
+      if (sessionOwesMfa() || !mounted) return;
       await _offerBiometricEnrollment(email, password);
     } catch (e) {
       // If the failure is network-shaped, try the offline path with the

@@ -105,6 +105,12 @@ class BiometricService {
     required String password,
     String? userId,
   }) async {
+    // A different account signing in on this device must not inherit the
+    // previous user's fingerprint unlock.
+    final prev = await _storage.read(key: _kEmailKey, aOptions: _secureOpts);
+    if (prev != null && prev.toLowerCase() != email.toLowerCase()) {
+      await _prefs.setBool(_kBiometricEnabledKey, false);
+    }
     await _storage.write(key: _kEmailKey, value: email, aOptions: _secureOpts);
     await _storage.write(
       key: _kPasswordKey,

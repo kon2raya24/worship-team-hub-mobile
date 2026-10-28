@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 import '../data/sync/connectivity.dart';
 import '../data/sync/sync_service.dart';
@@ -44,6 +45,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
     WidgetsBinding.instance.addObserver(this);
     _startPolling();
     _registerPush();
+    // A session can arrive after the shell is up (offline-mode recovery,
+    // MFA verify) — register then too.
+    ref.listenManual(authStateProvider, (_, next) {
+      if (next.value?.event == AuthChangeEvent.signedIn) _registerPush();
+    });
   }
 
   void _registerPush() {

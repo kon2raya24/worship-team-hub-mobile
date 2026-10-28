@@ -150,7 +150,8 @@ class _Card extends ConsumerWidget {
     final successColor = isDark ? Sanctuary.success : Sanctuary.lightSuccess;
     final author = (p.authorName ?? '').isEmpty ? 'Anonymous' : p.authorName!;
     final isLeader = ref.watch(isLeaderProvider);
-    final isAuthor = supabase.auth.currentUser?.id == p.authorId;
+    final isAuthor =
+        p.authorId != null && supabase.auth.currentUser?.id == p.authorId;
     final canManage = isLeader || isAuthor;
     return GlassCard(
       padding: const EdgeInsets.all(14),

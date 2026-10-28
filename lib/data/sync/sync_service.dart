@@ -22,19 +22,33 @@ class SyncService {
 
   final AppDb _db;
   bool _syncing = false;
+  Future<void> _pulls = Future.value();
+
+  /// Runs cache pulls one after another. Without this a slow poll that
+  /// started before a write could land after the write's re-pull and put the
+  /// stale snapshot back.
+  Future<T> _serial<T>(Future<T> Function() pull) {
+    final result = _pulls.then((_) => pull());
+    _pulls = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  /// Pulls run as `anon` without a session; RLS then returns empty lists with
+  /// no error, and replaceAll would wipe the offline cache. Never pull then.
+  bool get _hasSession => supabase.auth.currentSession != null;
 
   Future<SyncResult> syncAll() async {
-    if (_syncing) return SyncResult.skipped;
+    if (_syncing || !_hasSession) return SyncResult.skipped;
     _syncing = true;
     try {
-      await Future.wait([
-        _syncSongs(),
-        _syncSetlistsAndJoins(),
-        _syncProfilesAndSchedule(),
-        _syncDevotions(),
-        _syncPrayerRequests(),
-        _syncAnnouncements(),
-      ]);
+      await _serial(() => Future.wait([
+            _syncSongs(),
+            _syncSetlistsAndJoins(),
+            _syncProfilesAndSchedule(),
+            _syncDevotions(),
+            _syncPrayerRequests(),
+            _syncAnnouncements(),
+          ]));
       return SyncResult.ok;
     } catch (e, st) {
       if (kDebugMode) {
@@ -228,7 +242,7 @@ class SyncService {
   ) async =>
       await _guard(label, () async {
         await op();
-        await resync();
+        await _serial(resync);
         return true;
       }) ??
       false;
@@ -277,7 +291,7 @@ class SyncService {
           })
           .select('id')
           .single();
-      await _syncAnnouncements();
+      await _serial(_syncAnnouncements);
       return inserted['id'] as String?;
     });
   }
@@ -315,7 +329,7 @@ class SyncService {
           })
           .select('id')
           .single();
-      await _syncDevotions();
+      await _serial(_syncDevotions);
       return row['id'] as String?;
     });
   }
@@ -352,7 +366,7 @@ class SyncService {
           })
           .select('id')
           .single();
-      await _syncSongs();
+      await _serial(_syncSongs);
       return row['id'] as String?;
     });
   }
@@ -403,7 +417,7 @@ class SyncService {
           })
           .select('id')
           .single();
-      await _syncSetlistsAndJoins();
+      await _serial(_syncSetlistsAndJoins);
       return row['id'] as String?;
     });
   }
@@ -412,22 +426,30 @@ class SyncService {
       () => supabase.from('setlists').delete().eq('id', id),
       _syncSetlistsAndJoins);
 
+  /// Appends [songId] after the setlist's current last song. The position is
+  /// read from the server, not the local cache, so a teammate's unsynced add
+  /// doesn't produce a duplicate position.
   Future<bool> addSongToSetlist(
     String setlistId,
-    String songId,
-    int position, {
+    String songId, {
     String? playedInKey,
   }) =>
-      _write(
-          'Add song to setlist',
-          () => supabase.from('setlist_songs').insert({
-                'setlist_id': setlistId,
-                'song_id': songId,
-                'position': position,
-                if (playedInKey != null && playedInKey.isNotEmpty)
-                  'played_in_key': playedInKey,
-              }),
-          _syncSetlistsAndJoins);
+      _write('Add song to setlist', () async {
+        final last = await supabase
+            .from('setlist_songs')
+            .select('position')
+            .eq('setlist_id', setlistId)
+            .order('position', ascending: false)
+            .limit(1);
+        final pos = last.isEmpty ? 1 : (last.first['position'] as int) + 1;
+        await supabase.from('setlist_songs').insert({
+          'setlist_id': setlistId,
+          'song_id': songId,
+          'position': pos,
+          if (playedInKey != null && playedInKey.isNotEmpty)
+            'played_in_key': playedInKey,
+        });
+      }, _syncSetlistsAndJoins);
 
   Future<bool> removeSongFromSetlist(String setlistId, String songId) =>
       _write(
@@ -462,12 +484,21 @@ class SyncService {
     List<String> orderedSongIds,
   ) =>
       _write('Reorder setlist', () async {
-        for (var i = 0; i < orderedSongIds.length; i++) {
-          await supabase
-              .from('setlist_songs')
-              .update({'position': i})
-              .eq('setlist_id', setlistId)
-              .eq('song_id', orderedSongIds[i]);
+        // ponytail: one update per row, not atomic — a dropped connection
+        // leaves a partial order. Upgrade path: a reorder RPC in Postgres.
+        try {
+          for (var i = 0; i < orderedSongIds.length; i++) {
+            await supabase
+                .from('setlist_songs')
+                .update({'position': i})
+                .eq('setlist_id', setlistId)
+                .eq('song_id', orderedSongIds[i]);
+          }
+        } catch (_) {
+          // Show the server's actual (possibly partial) order, not the
+          // optimistic one.
+          await _serial(_syncSetlistsAndJoins);
+          rethrow;
         }
       }, _syncSetlistsAndJoins);
 
@@ -516,6 +547,7 @@ class SyncService {
   /// Pulls every note for one song. Called on-demand when the song detail
   /// screen opens; not part of the global startup sync (would scale badly).
   Future<void> syncSongNotes(String songId) async {
+    if (!_hasSession) return;
     try {
       final rows = await supabase
           .from('song_notes')
@@ -587,12 +619,10 @@ class SyncService {
       var toInsert = rows;
       var skipped = 0;
       if (skipExisting && rows.isNotEmpty) {
-        final titles =
-            rows.map((r) => r['title'] as String).toList(growable: false);
-        final existing = await supabase
-            .from('songs')
-            .select('title')
-            .inFilter('title', titles);
+        // Case-insensitive, so fetch every title (a team library is small)
+        // rather than an exact-match IN filter. Also skips repeats within
+        // the paste itself.
+        final existing = await supabase.from('songs').select('title');
         final have = (existing as List)
             .map((s) => (s as Map<String, dynamic>)['title']
                 .toString()
@@ -600,8 +630,7 @@ class SyncService {
             .toSet();
         final before = toInsert.length;
         toInsert = toInsert
-            .where((r) =>
-                !have.contains(r['title'].toString().toLowerCase()))
+            .where((r) => have.add(r['title'].toString().toLowerCase()))
             .toList();
         skipped = before - toInsert.length;
       }
@@ -611,7 +640,7 @@ class SyncService {
             .toList();
         await supabase.from('songs').insert(stamped);
       }
-      await _syncSongs();
+      await _serial(_syncSongs);
       return (added: toInsert.length, skipped: skipped);
     });
   }

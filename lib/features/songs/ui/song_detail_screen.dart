@@ -159,6 +159,7 @@ class SongDetailScreen extends ConsumerWidget {
             chordproBody: s.chordproBody,
             initialTranspose:
                 ChordPro.semitonesBetween(s.originalKey, targetKey),
+            keyFromSetlist: targetKey != null,
           );
         },
       ),
@@ -174,6 +175,7 @@ class _SongBody extends StatefulWidget {
     required this.originalKey,
     required this.chordproBody,
     this.initialTranspose = 0,
+    this.keyFromSetlist = false,
   });
 
   final String songId;
@@ -183,12 +185,17 @@ class _SongBody extends StatefulWidget {
   final String chordproBody;
   final int initialTranspose;
 
+  /// Opened from a setlist with its played-in key: that key wins over the
+  /// saved per-song transpose, and isn't saved over it.
+  final bool keyFromSetlist;
+
   @override
   State<_SongBody> createState() => _SongBodyState();
 }
 
 class _SongBodyState extends State<_SongBody> {
   late int _transpose = widget.initialTranspose;
+  int _savedTranspose = 0; // library-view transpose, kept while in a setlist
   int _capo = 0;
   double _fontSize = 14;
   final ScrollController _scroll = ScrollController();
@@ -219,7 +226,8 @@ class _SongBodyState extends State<_SongBody> {
       final parts = raw.split(',');
       if (parts.length >= 4 && mounted) {
         setState(() {
-          _transpose = int.tryParse(parts[0]) ?? _transpose;
+          _savedTranspose = int.tryParse(parts[0]) ?? 0;
+          if (!widget.keyFromSetlist) _transpose = _savedTranspose;
           _capo = int.tryParse(parts[1])?.clamp(0, 11) ?? 0;
           _fontSize =
               (double.tryParse(parts[2]) ?? _fontSize).clamp(11, 22).toDouble();
@@ -240,7 +248,8 @@ class _SongBodyState extends State<_SongBody> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _prefsKey,
-        '$_transpose,$_capo,$_fontSize,$_scrollSpeed',
+        '${widget.keyFromSetlist ? _savedTranspose : _transpose},'
+        '$_capo,$_fontSize,$_scrollSpeed',
       );
     } catch (_) {
       // Quota / permission errors are non-fatal — settings just won't carry
@@ -251,6 +260,8 @@ class _SongBodyState extends State<_SongBody> {
   @override
   void dispose() {
     _autoScrollTimer?.cancel();
+    // ignore: discarded_futures
+    if (_autoScrolling) WakelockPlus.disable();
     _scroll.dispose();
     super.dispose();
   }
@@ -295,7 +306,8 @@ class _SongBodyState extends State<_SongBody> {
     final renderOffset = _transpose - _capo;
     final parsed = body.isEmpty
         ? null
-        : ChordPro.transpose(ChordPro.parse(body), renderOffset);
+        : ChordPro.transpose(ChordPro.parse(body), renderOffset,
+            fallbackKey: widget.originalKey);
     final currentKey = parsed?.key ?? widget.originalKey;
 
     return Stack(

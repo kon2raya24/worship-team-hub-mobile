@@ -38,17 +38,10 @@ final setlistByIdProvider =
 
 /// Songs in a given setlist, joined to song metadata, ordered by position.
 final setlistSongsProvider =
-    FutureProvider.family<List<SetlistSongWithSong>, String>((ref, setlistId) async {
-  final db = ref.watch(appDbProvider);
-  final joins = await db.getSetlistSongs(setlistId);
-  final results = <SetlistSongWithSong>[];
-  for (final j in joins) {
-    final song = await db.getSong(j.songId);
-    if (song != null) {
-      results.add(SetlistSongWithSong(join: j, song: song));
-    }
-  }
-  return results;
+    StreamProvider.family<List<SetlistSongWithSong>, String>((ref, setlistId) {
+  return ref.watch(appDbProvider).watchSetlistSongs(setlistId).map((rows) => [
+        for (final (join, song) in rows) SetlistSongWithSong(join: join, song: song),
+      ]);
 });
 
 class SetlistSongWithSong {
@@ -92,8 +85,8 @@ final announcementsStreamProvider =
 
 /// All synced team members — used by the schedule editor's member picker
 /// and the /team page.
-final allProfilesProvider = FutureProvider<List<ProfileRow>>((ref) {
-  return ref.watch(appDbProvider).allProfiles();
+final allProfilesProvider = StreamProvider<List<ProfileRow>>((ref) {
+  return ref.watch(appDbProvider).watchAllProfiles();
 });
 
 /// Notes for a single song. Watches Drift; the screen triggers a

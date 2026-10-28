@@ -85,13 +85,12 @@ class ScheduleScreen extends ConsumerWidget {
     final now = DateTime.now();
     final dow = now.weekday;
     final daysToSunday = dow == 7 ? 0 : 7 - dow;
-    var s = DateUtils.dateOnly(now).add(Duration(days: daysToSunday));
-    final out = <DateTime>[];
-    for (var i = 0; i < 4; i++) {
-      out.add(s);
-      s = s.add(const Duration(days: 7));
-    }
-    return out;
+    // Calendar-day arithmetic, not Duration adds, so a DST change can't shift
+    // a Sunday to 23:00 Saturday.
+    return [
+      for (var i = 0; i < 4; i++)
+        DateTime(now.year, now.month, now.day + daysToSunday + 7 * i),
+    ];
   }
 }
 

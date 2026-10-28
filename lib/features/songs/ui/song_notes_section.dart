@@ -149,7 +149,8 @@ class _NoteRow extends ConsumerWidget {
     final author = (note.authorName ?? '').isEmpty
         ? 'Anonymous'
         : note.authorName!;
-    final isAuthor = supabase.auth.currentUser?.id == note.authorId;
+    final isAuthor =
+        note.authorId != null && supabase.auth.currentUser?.id == note.authorId;
     final isLeader = ref.watch(isLeaderProvider);
     final canDelete = isAuthor || isLeader;
     return Padding(

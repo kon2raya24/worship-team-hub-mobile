@@ -35,13 +35,16 @@ final effectiveSignedInProvider = Provider<bool>((ref) {
   return ref.watch(offlineModeProvider);
 });
 
-/// True when the signed-in session still owes its second factor: the account
-/// has a verified TOTP factor but the session is only AAL1. The router holds
-/// the user on /mfa until they enter a code. Set by the login flow after an
-/// online password sign-in; cleared by the MFA screen on success / sign-out.
-/// (Offline + biometric sign-in skip this — there's no network to verify a
-/// TOTP code, and the device biometric already gates that path.)
-final mfaPendingProvider = StateProvider<bool>((ref) => false);
+/// True when the live session still owes its second factor: the account has a
+/// verified TOTP factor but the session is only AAL1. Read from the session
+/// JWT itself (no network), so it also holds for a password-only session
+/// restored from disk on relaunch. The router keeps the user on /mfa while
+/// this is true. Offline mode has no session, so it never owes a code.
+bool sessionOwesMfa() {
+  final aal = supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  return aal.nextLevel == AuthenticatorAssuranceLevels.aal2 &&
+      aal.currentLevel != AuthenticatorAssuranceLevels.aal2;
+}
 
 /// The email used for the active session, falling back to the offline
 /// credentials when in offline mode.
@@ -63,7 +66,10 @@ final activeEmailProvider = FutureProvider<String?>((ref) async {
 /// Offline path: when there's no live Supabase session, we fall back to the
 /// user id stashed in secure storage on the last successful sign-in so the
 /// leader UI keeps working and the home screen can greet the user by name.
-final currentProfileProvider = FutureProvider<ProfileRow?>((ref) async {
+///
+/// A live Drift watch, so the role shows up as soon as the first sync writes
+/// the profiles table (a one-shot read before that sync would stay null).
+final currentProfileProvider = StreamProvider<ProfileRow?>((ref) async* {
   ref.watch(authStateProvider); // re-fire on sign-out
   ref.watch(offlineModeProvider); // re-fire on offline-mode toggle
   String? id = supabase.auth.currentUser?.id;
@@ -71,9 +77,11 @@ final currentProfileProvider = FutureProvider<ProfileRow?>((ref) async {
     final svc = ref.watch(biometricServiceProvider);
     id = await svc?.readUserId();
   }
-  if (id == null) return null;
-  final db = ref.watch(appDbProvider);
-  return db.getProfile(id);
+  if (id == null) {
+    yield null;
+    return;
+  }
+  yield* ref.watch(appDbProvider).watchProfile(id);
 });
 
 /// Leader gate for add/edit UI. Derived from [currentProfileProvider] but
@@ -110,8 +118,8 @@ class IsLeaderNotifier extends Notifier<bool> {
 /// restores a real session from the stored credentials and drops the flag.
 ///
 /// No-op unless we're actually latched in offline mode, so it's cheap to call
-/// often. Mirrors the biometric sign-in's online path (no MFA prompt — the
-/// device biometric already gated that).
+/// often. Mirrors the biometric sign-in's online path; if the account has 2FA
+/// the router then asks for the code (see [sessionOwesMfa]).
 Future<void> recoverFromOfflineMode(WidgetRef ref) async {
   if (!ref.read(offlineModeProvider)) return;
   // A real session may already exist (e.g. restored from storage on launch);
@@ -127,6 +135,11 @@ Future<void> recoverFromOfflineMode(WidgetRef ref) async {
     await supabase.auth
         .signInWithPassword(email: creds.email, password: creds.password)
         .timeout(const Duration(seconds: 8));
+    // The user signed out while we were signing in — don't resurrect them.
+    if (!ref.read(offlineModeProvider)) {
+      await supabase.auth.signOut();
+      return;
+    }
     ref.read(offlineModeProvider.notifier).state = false;
   } catch (_) {
     // Still unreachable, or the password changed online — stay offline and

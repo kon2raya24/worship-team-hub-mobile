@@ -165,9 +165,6 @@ class AppDb extends _$AppDb {
   Stream<List<SongRow>> watchAllSongs() =>
       (select(songs)..orderBy([(t) => OrderingTerm.asc(t.title)])).watch();
 
-  Future<SongRow?> getSong(String id) =>
-      (select(songs)..where((t) => t.id.equals(id))).getSingleOrNull();
-
   /// Reactive single-song lookup — re-emits whenever the row changes (e.g.
   /// after an edit syncs), so the detail view stays in sync with the list.
   Stream<SongRow?> watchSong(String id) =>
@@ -217,6 +214,19 @@ class AppDb extends _$AppDb {
         .get();
   }
 
+  /// A setlist's songs joined to song metadata, ordered by position. Live, so
+  /// adds / removes / reorders show as soon as the re-pull lands.
+  Stream<List<(SetlistSongRow, SongRow)>> watchSetlistSongs(String setlistId) {
+    final query = select(setlistSongs).join([
+      innerJoin(songs, songs.id.equalsExp(setlistSongs.songId)),
+    ])
+      ..where(setlistSongs.setlistId.equals(setlistId))
+      ..orderBy([OrderingTerm.asc(setlistSongs.position)]);
+    return query.watch().map((rows) => [
+          for (final r in rows) (r.readTable(setlistSongs), r.readTable(songs)),
+        ]);
+  }
+
   /// Replace-all semantics: we wipe rows for this setlist then insert the
   /// fresh server snapshot. Cheaper than diffing and idempotent.
   Future<void> replaceSetlistSongs(
@@ -234,12 +244,12 @@ class AppDb extends _$AppDb {
   }
 
   // ── Profiles ─────────────────────────────────────────────────────────
-  Future<ProfileRow?> getProfile(String id) =>
-      (select(profiles)..where((t) => t.id.equals(id))).getSingleOrNull();
+  Stream<ProfileRow?> watchProfile(String id) =>
+      (select(profiles)..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  Future<List<ProfileRow>> allProfiles() =>
+  Stream<List<ProfileRow>> watchAllProfiles() =>
       (select(profiles)..orderBy([(t) => OrderingTerm.asc(t.displayName)]))
-          .get();
+          .watch();
 
   // ── Song notes ───────────────────────────────────────────────────────
   Stream<List<SongNoteRow>> watchSongNotes(String songId) =>

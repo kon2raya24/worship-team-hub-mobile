@@ -17,13 +17,32 @@ class PushService {
       final token = await messaging.getToken();
       if (token != null) await _store(userId, token);
 
-      // Tokens rotate; keep the row current.
+      // Tokens rotate; keep the row current for whoever is signed in *now*
+      // (the listener outlives this call, and users can switch).
       if (!_refreshWired) {
         _refreshWired = true;
-        messaging.onTokenRefresh.listen((t) => _store(userId, t));
+        messaging.onTokenRefresh.listen((t) {
+          final uid = supabase.auth.currentUser?.id;
+          if (uid != null) _store(uid, t);
+        });
       }
     } catch (_) {
       // Firebase/messaging unavailable (e.g. no Google Play services) — skip.
+    }
+  }
+
+  /// Drop this device's token row before signing out, so the signed-out user
+  /// stops getting pushes here and the next user's upsert of the same token
+  /// isn't blocked by RLS on the old owner's row. Must run while the session
+  /// is still live.
+  static Future<void> unregister() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) {
+        await supabase.from('device_tokens').delete().eq('token', token);
+      }
+    } catch (_) {
+      // Offline / no Firebase — the server-side row just goes stale.
     }
   }
 

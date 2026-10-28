@@ -8,7 +8,7 @@ import '../auth_provider.dart';
 import 'brand_mark.dart';
 
 /// Shown after a password sign-in when the account has a verified TOTP factor
-/// (the router redirects here while [mfaPendingProvider] is true). Verifying a
+/// (the router redirects here while [sessionOwesMfa] is true). Verifying a
 /// code elevates the session to AAL2 and clears the gate.
 class MfaChallengeScreen extends ConsumerStatefulWidget {
   const MfaChallengeScreen({super.key});
@@ -65,9 +65,8 @@ class _MfaChallengeScreenState extends ConsumerState<MfaChallengeScreen> {
       final ch = await supabase.auth.mfa.challenge(factorId: fid);
       await supabase.auth.mfa
           .verify(factorId: fid, challengeId: ch.id, code: _code.text.trim());
-      // Session is now AAL2 — drop the gate; the router redirects home.
-      if (!mounted) return;
-      ref.read(mfaPendingProvider.notifier).state = false;
+      // Session is now AAL2 — the auth event re-runs the router redirect,
+      // which sends the user home.
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -79,7 +78,6 @@ class _MfaChallengeScreenState extends ConsumerState<MfaChallengeScreen> {
   }
 
   Future<void> _signOut() async {
-    ref.read(mfaPendingProvider.notifier).state = false;
     await supabase.auth.signOut();
   }
 
