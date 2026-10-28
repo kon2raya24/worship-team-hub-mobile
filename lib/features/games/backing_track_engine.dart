@@ -161,7 +161,8 @@ class BackingTrackEngine {
   final Map<String, AudioSource> _drumFor = {}; // kick/snare/hat/…/clickHi/clickLo
   List<List<int>> _builtFor = [];
   List<List<int>> _builtTriads = [];
-  bool _building = false;
+  Future<void>? _build; // in-flight build, shared by concurrent callers
+  bool _disposed = false;
 
   Timer? _timer;
   final Stopwatch _clock = Stopwatch();
@@ -197,12 +198,17 @@ class BackingTrackEngine {
 
   bool get running => _timer != null;
 
-  Future<void> _ensureBuilt() async {
-    if (_building) return;
-    if (_listEq(_builtFor, chords) && _listEq(_builtTriads, triads) && _padFor.isNotEmpty) {
-      return;
-    }
-    _building = true;
+  bool get _upToDate =>
+      _listEq(_builtFor, chords) && _listEq(_builtTriads, triads) && _padFor.isNotEmpty;
+
+  /// Builds sources for the current [chords]/[triads]. Concurrent callers share
+  /// one build; a failed build clears the slot so the next call retries.
+  Future<void> _ensureBuilt() => _build ??= _rebuild().whenComplete(() => _build = null);
+
+  Future<void> _rebuild() async {
+    if (_upToDate) return;
+    final wantChords = [for (final c in chords) List<int>.of(c)];
+    final wantTriads = [for (final c in triads) List<int>.of(c)];
     final s = SoLoud.instance;
     if (!s.isInitialized) await s.init();
 
@@ -224,25 +230,23 @@ class BackingTrackEngine {
       await add('clickLo', _clickWav(1000));
     }
 
-    // Rebuild per-chord pad/hit/arp/bass sources for the current progression.
-    for (final src in [..._padFor.values, ..._hitFor.values, ..._toneFor.values, ..._bassFor.values]) {
-      s.disposeSource(src);
-    }
-    _padFor.clear();
-    _hitFor.clear();
-    _toneFor.clear();
-    _bassFor.clear();
+    // Build the per-chord pad/hit/arp/bass sources into fresh maps, then swap
+    // them in, so a rebuild while playing never leaves the live maps half-empty.
+    final padFor = <String, AudioSource>{};
+    final hitFor = <String, AudioSource>{};
+    final toneFor = <int, AudioSource>{};
+    final bassFor = <int, AudioSource>{};
 
-    for (final chord in chords) {
+    for (final chord in wantChords) {
       final key = chord.join(',');
-      if (!_padFor.containsKey(key)) {
-        _padFor[key] = await s.loadMem('bt-pad-$key.wav', _wav(_chordWav(chord, 2.4, 1.1)));
-        _hitFor[key] = await s.loadMem('bt-hit-$key.wav', _wav(_chordWav(chord, 0.8, 3.2)));
+      if (!padFor.containsKey(key)) {
+        padFor[key] = await s.loadMem('bt-pad-$key.wav', _wav(_chordWav(chord, 2.4, 1.1)));
+        hitFor[key] = await s.loadMem('bt-hit-$key.wav', _wav(_chordWav(chord, 0.8, 3.2)));
       }
       // Arpeggio tones (the voiced notes + an octave up).
       for (final note in chord) {
         for (final m in [note, note + 12]) {
-          _toneFor[m] ??= await s.loadMem(
+          toneFor[m] ??= await s.loadMem(
             'bt-tone-$m.wav',
             _wav(_toneWav(_freq(m), 0.7, const [1.0, 0.5, 0.28, 0.12],
                 gain: 0.22, decay: 3.0, detune: 0.002)),
@@ -252,27 +256,46 @@ class BackingTrackEngine {
     }
     // Every bass note the patterns can ask for: root/third/fifth at 36+pc,
     // octave pops at 48+pc, and the chromatic walk-up below each root.
-    for (final triad in triads) {
+    for (final triad in wantTriads) {
       final wants = <int>{for (final pc in triad) 36 + pc, for (final pc in triad) 48 + pc};
       if (triad.isNotEmpty) wants.add(35 + triad[0]);
       for (final m in wants) {
-        _bassFor[m] ??= await s.loadMem(
+        bassFor[m] ??= await s.loadMem(
           'bt-bass-$m.wav',
           _wav(_toneWav(_freq(m), 1.2, const [1.0, 0.45, 0.15], gain: 0.5, decay: 3.0)),
         );
       }
     }
-    _builtFor = [for (final c in chords) List<int>.of(c)];
-    _builtTriads = [for (final c in triads) List<int>.of(c)];
-    _building = false;
+    final old = [..._padFor.values, ..._hitFor.values, ..._toneFor.values, ..._bassFor.values];
+    _padFor
+      ..clear()
+      ..addAll(padFor);
+    _hitFor
+      ..clear()
+      ..addAll(hitFor);
+    _toneFor
+      ..clear()
+      ..addAll(toneFor);
+    _bassFor
+      ..clear()
+      ..addAll(bassFor);
+    for (final src in old) {
+      s.disposeSource(src);
+    }
+    _builtFor = wantChords;
+    _builtTriads = wantTriads;
+    // The screen went away mid-build — free what we just loaded.
+    if (_disposed) _freeAll();
     debugPrint('[audio] backing track built — ${_padFor.length} pads, '
         '${_bassFor.length} basses, ${_drumFor.length} drums (init=${s.isInitialized})');
   }
 
   Future<void> start() async {
-    if (running) return;
+    if (running || _disposed) return;
     if (chords.isEmpty) return;
     await _ensureBuilt();
+    // Popped or double-tapped while building.
+    if (running || _disposed) return;
     _stepInChord = 0;
     _chordIndex = 0;
     _globalStep = 0;
@@ -298,8 +321,16 @@ class BackingTrackEngine {
 
   void _tick() {
     if (chords.isEmpty) return;
+    // Key / progression / voicing changed while playing — rebuild in the
+    // background; drums carry on and the new chords come in once ready.
+    if (_build == null && !_upToDate) {
+      _ensureBuilt().catchError((Object e) => debugPrint('[audio] rebuild failed: $e'));
+    }
     final stepMs = (60000 / bpm) / 2; // eighth note
     final now = _clock.elapsedMilliseconds.toDouble();
+    // Stalled (app backgrounded, GC pause) for more than a step: drop the
+    // missed steps instead of firing them all at once.
+    if (now - _nextStep > stepMs) _nextStep = now;
     while (now >= _nextStep) {
       _playStep();
       _nextStep += stepMs;
@@ -480,16 +511,21 @@ class BackingTrackEngine {
   }
 
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
+    _timer = null;
+    _freeAll();
+  }
+
+  void _freeAll() {
     final s = SoLoud.instance;
-    for (final src in [
-      ..._padFor.values,
-      ..._hitFor.values,
-      ..._toneFor.values,
-      ..._bassFor.values,
-      ..._drumFor.values,
-    ]) {
-      s.disposeSource(src);
+    for (final m in [_padFor, _hitFor, _drumFor]) {
+      m.values.forEach(s.disposeSource);
+      m.clear();
+    }
+    for (final m in [_toneFor, _bassFor]) {
+      m.values.forEach(s.disposeSource);
+      m.clear();
     }
   }
 

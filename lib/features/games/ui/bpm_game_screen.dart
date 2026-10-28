@@ -17,6 +17,7 @@ class BpmGameScreen extends StatefulWidget {
 
 class _BpmGameScreenState extends State<BpmGameScreen> {
   int _target = 90;
+  late final _targetCtrl = TextEditingController(text: '$_target');
   int _bpm = 0;
   int _taps = 0;
   DateTime? _lastTap;
@@ -33,6 +34,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
 
   @override
   void dispose() {
+    _targetCtrl.dispose();
     _flashTimer?.cancel();
     super.dispose();
   }
@@ -135,7 +137,10 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                   children: _presets.map((p) {
                     final selected = _target == p.$2;
                     return InkWell(
-                      onTap: () => setState(() => _target = p.$2),
+                      onTap: () => setState(() {
+                        _target = p.$2;
+                        _targetCtrl.text = '$_target';
+                      }),
                       borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -172,7 +177,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                       width: 80,
                       child: TextField(
                         keyboardType: TextInputType.number,
-                        controller: TextEditingController(text: '$_target'),
+                        controller: _targetCtrl,
                         decoration: const InputDecoration(isDense: true),
                         style: Sanctuary.mono(
                           fontSize: 14,
@@ -183,6 +188,8 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                           final n = int.tryParse(v);
                           if (n != null && n >= 30 && n <= 240) {
                             setState(() => _target = n);
+                          } else {
+                            _targetCtrl.text = '$_target';
                           }
                         },
                       ),

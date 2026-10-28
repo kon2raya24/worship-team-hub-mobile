@@ -52,7 +52,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scale = _scale;
     final scaleB = _scaleB;
-    final useFlats = rootUsesFlats(_root);
+    final useFlats = scaleUsesFlats(_root, scale);
     final notes = buildScaleFretboard(_root, scale);
     final names = scaleNotes(_root, scale);
     final compareNotes = _compare ? buildComparison(_root, scale, scaleB) : null;
@@ -556,7 +556,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final scale = _scale;
-      final useFlats = rootUsesFlats(_root);
+      final useFlats = scaleUsesFlats(_root, scale);
       final notes = buildScaleFretboard(_root, scale);
       final compareNotes = _compare ? buildComparison(_root, scale, _scaleB) : null;
       final activeKeys = _activeKeysFor(notes, scale);

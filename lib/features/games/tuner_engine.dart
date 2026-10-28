@@ -30,6 +30,7 @@ class TunerEngine {
   StreamController<Uint8List>? _controller;
   StreamSubscription<Uint8List>? _sub;
   bool _opened = false;
+  bool _disposed = false;
   final List<double> _buf = [];
   final int _sampleRate = 44100;
 
@@ -45,7 +46,7 @@ class TunerEngine {
   int _silentFrames = 0;
 
   Future<bool> start() async {
-    if (listening) return true;
+    if (listening || _disposed) return listening;
     final status = await Permission.microphone.request();
     if (!status.isGranted) {
       onError?.call('Microphone access was blocked — allow it, then start again.');
@@ -55,19 +56,30 @@ class TunerEngine {
       await _rec.openRecorder();
       _opened = true;
     }
+    // Screen closed while we waited on the permission prompt / recorder.
+    if (_disposed) {
+      await _rec.closeRecorder();
+      return false;
+    }
     _controller = StreamController<Uint8List>();
     _sub = _controller!.stream.listen(_onChunk, onError: (_) {});
-    listening = true;
     _silentFrames = 0;
-    // Disable echo/noise DSP — it warps the signal and throws off detection.
-    await _rec.startRecorder(
-      codec: Codec.pcm16,
-      toStream: _controller!.sink,
-      sampleRate: _sampleRate,
-      numChannels: 1,
-      enableEchoCancellation: false,
-      enableNoiseSuppression: false,
-    );
+    try {
+      // Disable echo/noise DSP — it warps the signal and throws off detection.
+      await _rec.startRecorder(
+        codec: Codec.pcm16,
+        toStream: _controller!.sink,
+        sampleRate: _sampleRate,
+        numChannels: 1,
+        enableEchoCancellation: false,
+        enableNoiseSuppression: false,
+      );
+    } catch (_) {
+      await stop();
+      onError?.call('Couldn\'t start the microphone — is another app using it?');
+      return false;
+    }
+    listening = true;
     return true;
   }
 
@@ -84,9 +96,12 @@ class TunerEngine {
   }
 
   void dispose() {
-    _sub?.cancel();
-    _controller?.close();
-    if (_opened) _rec.closeRecorder();
+    _disposed = true;
+    // Stop the recorder before closing the stream it writes into.
+    () async {
+      await stop();
+      if (_opened) await _rec.closeRecorder();
+    }();
   }
 
   void _onChunk(Uint8List bytes) {

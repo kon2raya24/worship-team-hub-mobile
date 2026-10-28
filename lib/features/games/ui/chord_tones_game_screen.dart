@@ -23,6 +23,10 @@ class _ToneSpec {
   const _ToneSpec({required this.name, required this.semi});
   final String name;
   final int semi;
+
+  /// Letter distance from the root: root 0, 3rd 2, 5th 4, 7th 6.
+  int get letterSteps =>
+      name == 'root' ? 0 : int.parse(name.replaceAll(RegExp(r'\D'), '')) - 1;
 }
 
 const _chordTypes = <_ChordTypeInfo>[
@@ -76,14 +80,14 @@ QuizQuestion _newQuestion() {
   final root = pickOne(keysForTranspose);
   final useFlats = keyUsesFlats(root);
   final target = pickOne(ct.tones);
-  final correct = noteAbove(root, target.semi, useFlats: useFlats);
+  final correct = spellAbove(root, target.letterSteps, target.semi);
 
   // Distractors: other chord tones plus ±1 semitone neighbours so the
   // common 3rd-vs-♭3rd error is the actual mistake to make.
   final pool = <String>{};
   for (final t in ct.tones) {
     if (t.name == target.name) continue;
-    pool.add(noteAbove(root, t.semi, useFlats: useFlats));
+    pool.add(spellAbove(root, t.letterSteps, t.semi));
   }
   pool.add(noteAbove(root, target.semi + 1, useFlats: useFlats));
   pool.add(noteAbove(root, target.semi - 1, useFlats: useFlats));

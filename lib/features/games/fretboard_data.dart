@@ -15,6 +15,15 @@ const List<String> kRoots = [
 const Set<String> _flatRoots = {'F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb'};
 bool rootUsesFlats(String root) => root.contains('b') || _flatRoots.contains(root);
 
+/// Flat preference for [root] played as [scale]. Minor-third scales take their
+/// relative major's signature, so C minor reads Eb/Ab/Bb rather than D#/G#/A#.
+bool scaleUsesFlats(String root, ScaleDef scale) {
+  final minor = scale.intervals.contains(3) && !scale.intervals.contains(4);
+  if (!minor || rootUsesFlats(root)) return rootUsesFlats(root);
+  final pc = pitchClass(root);
+  return pc != null && _flatRoots.contains(spell(pc + 3, true));
+}
+
 /// Spell a pitch class with sharp or flat names.
 String spell(int pc, bool useFlats) {
   final i = ((pc % 12) + 12) % 12;
@@ -78,7 +87,7 @@ String intervalLabel(int semitoneFromRoot) => _intervalLabels[((semitoneFromRoot
 List<String> scaleNotes(String root, ScaleDef scale) {
   final rootPc = pitchClass(root);
   if (rootPc == null) return [];
-  final useFlats = rootUsesFlats(root);
+  final useFlats = scaleUsesFlats(root, scale);
   return scale.intervals.map((i) => spell((rootPc + i) % 12, useFlats)).toList();
 }
 
@@ -111,7 +120,7 @@ List<FretNote> buildScaleFretboard(
 }) {
   final rootPc = pitchClass(root);
   if (rootPc == null) return [];
-  final useFlats = rootUsesFlats(root);
+  final useFlats = scaleUsesFlats(root, scale);
   final inScale = scale.intervals.map((i) => (rootPc + i) % 12).toSet();
   final out = <FretNote>[];
   for (var string = 0; string < tuning.length; string++) {
@@ -295,7 +304,7 @@ List<CompareNote> buildComparison(
 }) {
   final rootPc = pitchClass(root);
   if (rootPc == null) return [];
-  final useFlats = rootUsesFlats(root);
+  final useFlats = scaleUsesFlats(root, scaleA);
   final aSet = scaleA.intervals.map((i) => (rootPc + i) % 12).toSet();
   final bSet = scaleB.intervals.map((i) => (rootPc + i) % 12).toSet();
   final out = <CompareNote>[];
@@ -333,9 +342,8 @@ int sharedToneCount(ScaleDef scaleA, ScaleDef scaleB) {
 // ── Diatonic chords (Phase 4) ───────────────────────────────────────────────
 // Ported from web lib/fretboard-chords.ts. Stacks thirds *within* the scale so
 // every 7-note scale yields its correct triads. Empty for non-7-note scales.
-// Known limitation (same as web): enharmonic spelling follows the root's
-// major-key preference (rootUsesFlats), so e.g. C harmonic minor shows D#aug,
-// not Eb+ — pitch right, spelling sharp.
+// Spelling follows scaleUsesFlats (minor scales use the relative major's
+// signature), so C harmonic minor shows Eb+.
 
 class DiatonicChord {
   final int degree; // 1..7
@@ -377,7 +385,7 @@ List<DiatonicChord> buildDiatonicChords(String root, ScaleDef scale) {
   if (scale.intervals.length != 7) return [];
   final rootPc = pitchClass(root);
   if (rootPc == null) return [];
-  final useFlats = rootUsesFlats(root);
+  final useFlats = scaleUsesFlats(root, scale);
   final deg = scale.intervals;
   final chords = <DiatonicChord>[];
 

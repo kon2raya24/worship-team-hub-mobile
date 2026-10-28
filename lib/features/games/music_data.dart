@@ -167,6 +167,21 @@ const intervals = <MusicInterval>[
 String noteAbove(String from, int semitones, {bool useFlats = false}) =>
     ChordPro.transposeChord(from, semitones, useFlats);
 
+const _letters = 'CDEFGAB';
+const _letterPc = [0, 2, 4, 5, 7, 9, 11];
+
+/// The note [semitones] above [from], spelled on the letter [letterSteps]
+/// above it — so a m3 above C is Eb (not D#) and a ♭7 above C is Bb.
+String spellAbove(String from, int letterSteps, int semitones) {
+  final li = (_letters.indexOf(from[0]) + letterSteps) % 7;
+  final d = (pitchClass(from)! + semitones - _letterPc[li]) % 12;
+  final acc = d > 6 ? d - 12 : d;
+  return _letters[li] + (acc < 0 ? 'b' * -acc : '#' * acc);
+}
+
+/// Letter steps spanned by an interval short name: "m3" → 2, "P8" → 7.
+int letterStepsOf(String short) => int.parse(short.substring(1)) - 1;
+
 // ─── Capo helpers ─────────────────────────────────────────────────────────
 
 /// Sounding key when [shape] is played with capo at fret [capo]. Re-spells

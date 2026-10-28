@@ -28,17 +28,17 @@ class IntervalsGameScreen extends StatelessWidget {
 QuizQuestion _newQuestion() {
   final nameNote = pickOne([true, false]);
   final from = pickOne(keysForTranspose);
-  final useFlats = keyUsesFlats(from);
   final intervalIdx = pickN(List.generate(intervals.length, (i) => i), 1).first;
   final interval = intervals[intervalIdx];
-  final to = noteAbove(from, interval.semitones, useFlats: useFlats);
+  final to = spellAbove(from, letterStepsOf(interval.short), interval.semitones);
 
   if (nameNote) {
     // Distractor pool: notes at each of the other intervals from `from`.
     final pool = <String>{};
     for (var i = 0; i < intervals.length; i++) {
       if (i == intervalIdx) continue;
-      pool.add(noteAbove(from, intervals[i].semitones, useFlats: useFlats));
+      final iv = intervals[i];
+      pool.add(spellAbove(from, letterStepsOf(iv.short), iv.semitones));
     }
     pool.remove(to);
     final distractors = pickN(pool.toList(), 3);

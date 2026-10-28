@@ -14,7 +14,8 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 class MetronomeEngine {
   AudioSource? _normal;
   AudioSource? _accent;
-  bool _loading = false;
+  Future<void>? _load; // in-flight load, shared by concurrent callers
+  bool _disposed = false;
 
   Timer? _timer;
   final Stopwatch _clock = Stopwatch();
@@ -35,20 +36,26 @@ class MetronomeEngine {
     if (_beat >= n) _beat = 0;
   }
 
-  Future<void> _ensureLoaded() async {
-    if (_normal != null || _loading) return;
-    _loading = true;
-    final s = SoLoud.instance;
-    if (!s.isInitialized) await s.init();
-    _normal = await s.loadMem('metro-normal.wav', _clickWav(1000));
-    _accent = await s.loadMem('metro-accent.wav', _clickWav(1500));
-    _loading = false;
-    debugPrint('[audio] metronome sources loaded (init=${s.isInitialized})');
+  /// Loads the clicks once. A failed load clears the slot so the next start
+  /// retries instead of running silent.
+  Future<void> _ensureLoaded() {
+    if (_normal != null && _accent != null) return Future.value();
+    return _load ??= () async {
+      final s = SoLoud.instance;
+      if (!s.isInitialized) await s.init();
+      _normal ??= await s.loadMem('metro-normal.wav', _clickWav(1000));
+      _accent ??= await s.loadMem('metro-accent.wav', _clickWav(1500));
+      debugPrint('[audio] metronome sources loaded (init=${s.isInitialized})');
+    }()
+        .whenComplete(() => _load = null);
   }
 
   Future<void> start() async {
-    if (running) return;
+    if (running || _disposed) return;
     await _ensureLoaded();
+    // Popped or double-tapped while loading.
+    if (_disposed) return _freeSources();
+    if (running) return;
     _beat = 0;
     _clock
       ..reset()
@@ -69,7 +76,10 @@ class MetronomeEngine {
   void _tick() {
     final beatMs = 60000 / bpm;
     final now = _clock.elapsedMilliseconds.toDouble();
-    // Fire every beat whose scheduled time has passed (catches up after a stall).
+    // Stalled (app backgrounded, GC pause) for more than a beat: drop the
+    // missed beats instead of firing them all at once.
+    if (now - _nextBeat > beatMs) _nextBeat = now;
+    // Fire every beat whose scheduled time has passed.
     while (now >= _nextBeat) {
       final accent = _beat == 0;
       final src = accent ? _accent : _normal;
@@ -89,7 +99,13 @@ class MetronomeEngine {
   }
 
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
+    _timer = null;
+    _freeSources();
+  }
+
+  void _freeSources() {
     final s = SoLoud.instance;
     final n = _normal;
     final a = _accent;
