@@ -118,6 +118,11 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
         ),
         title: const Text('Setlist'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.play_circle_outline, size: 22),
+            tooltip: 'Perform',
+            onPressed: () => context.push('/perform/$setlistId'),
+          ),
           if (isLeader)
             IconButton(
               icon: const Icon(Icons.ios_share, size: 20),

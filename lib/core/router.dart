@@ -15,6 +15,7 @@ import '../features/setlists/ui/setlists_list_screen.dart';
 import '../features/setlists/ui/setlist_detail_screen.dart';
 import '../features/setlists/ui/setlist_compose_screen.dart';
 import '../features/setlists/ui/setlist_add_song_screen.dart';
+import '../features/setlists/ui/setlist_perform_screen.dart';
 import '../features/schedule/ui/schedule_screen.dart';
 import '../features/devotions/ui/devotions_list_screen.dart';
 import '../features/devotions/ui/devotion_detail_screen.dart';
@@ -84,6 +85,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ForgotPasswordScreen(),
       ),
       GoRoute(path: '/mfa', builder: (_, _) => const MfaChallengeScreen()),
+      // Full-screen, outside the shell — no bottom nav while performing.
+      GoRoute(
+        path: '/perform/:id',
+        builder: (_, state) =>
+            SetlistPerformScreen(setlistId: state.pathParameters['id']!),
+      ),
 
       // Everything else runs inside the bottom-nav shell. Each branch keeps
       // its own nav stack so e.g. opening a song detail then tapping the
