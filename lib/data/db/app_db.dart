@@ -139,6 +139,9 @@ class SongNotes extends Table {
 class AppDb extends _$AppDb {
   AppDb() : super(_openConnection());
 
+  /// In-memory database for tests.
+  AppDb.forTesting(super.e);
+
   @override
   int get schemaVersion => 4;
 

@@ -24,4 +24,31 @@ void main() {
         ['A', 'B', 'C', 'D', 'E', 'F', 'G']);
     expect(scaleNotes('G', _scale('major')).contains('F#'), isTrue);
   });
+
+  test('relative keys, diatonic chords, capo', () {
+    expect(relativeMinor('C'), 'Am');
+    expect(relativeMinor('F'), 'Dm');
+    expect(relativeMinor('Eb'), 'Cm');
+    expect(relativeMajor('Gm'), 'Bb');
+    expect(relativeMajor('Em'), 'G');
+    expect([for (var d = 0; d < 7; d++) diatonicChord('G', d)],
+        ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim']);
+    expect(diatonicChord('Bb', 4), 'F');
+    expect(shapeWithCapo('G', 3), 'Bb');
+    expect(shapeWithCapo('C', 2), 'D');
+  });
+
+  test('chordsEqual accepts enharmonics, rejects different chords', () {
+    expect(chordsEqual('A#m', 'Bbm'), isTrue);
+    expect(chordsEqual('G', 'G'), isTrue);
+    expect(chordsEqual('G', 'Gm'), isFalse);
+  });
+
+  test('diatonic chords of C major and A harmonic minor', () {
+    expect(buildDiatonicChords('C', _scale('major')).map((c) => c.name),
+        ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim']);
+    final hm = buildDiatonicChords('A', _scale('harmonic-minor'));
+    expect(hm.map((c) => c.quality), contains('aug'));
+    expect(buildDiatonicChords('C', _scale('major-pentatonic')), isEmpty);
+  });
 }
