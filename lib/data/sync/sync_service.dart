@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/supabase_client.dart';
+import '../../features/auth/auth_errors.dart';
+import '../../features/auth/biometric_service.dart';
 import '../db/app_db.dart';
 
 final appDbProvider = Provider<AppDb>((ref) {
@@ -12,15 +17,67 @@ final appDbProvider = Provider<AppDb>((ref) {
 });
 
 final syncServiceProvider = Provider<SyncService>((ref) {
-  return SyncService(ref.read(appDbProvider));
+  return SyncService(
+    ref.read(appDbProvider),
+    // Offline mode has no session; queued writes still need an author id.
+    offlineUserId: () async =>
+        ref.read(biometricServiceProvider)?.readUserId(),
+  );
 });
+
+/// One single-table write, storable as JSON so it can wait in the offline
+/// queue and be replayed later.
+class PendingWrite {
+  PendingWrite.insert(this.table, Map<String, dynamic> this.values)
+      : kind = 'insert',
+        match = const {};
+  PendingWrite.update(this.table, Map<String, dynamic> this.values, this.match)
+      : kind = 'update';
+  PendingWrite.delete(this.table, this.match)
+      : kind = 'delete',
+        values = null;
+
+  PendingWrite.fromJson(Map<String, dynamic> j)
+      : table = j['table'] as String,
+        kind = j['kind'] as String,
+        values = j['values'] as Map<String, dynamic>?,
+        match = (j['match'] as Map<String, dynamic>).cast<String, Object>();
+
+  final String table;
+  final String kind; // insert | update | delete
+  final Map<String, dynamic>? values;
+  final Map<String, Object> match; // column → value, ANDed as .eq filters
+
+  Map<String, dynamic> toJson() =>
+      {'table': table, 'kind': kind, 'values': values, 'match': match};
+
+  Future<void> run() async {
+    final t = supabase.from(table);
+    var q = switch (kind) {
+      'insert' => t.insert(values!),
+      'update' => t.update(values!),
+      _ => t.delete(),
+    };
+    for (final e in match.entries) {
+      q = q.eq(e.key, e.value);
+    }
+    await q;
+  }
+}
 
 /// Pulls songs + upcoming setlists from Supabase and writes them into Drift.
 /// Last-write-wins; the local cache is treated as a read-through mirror.
 class SyncService {
-  SyncService(this._db);
+  SyncService(this._db, {required this.offlineUserId}) {
+    _loadQueue().then((q) => pendingCount.value = q.length);
+  }
 
   final AppDb _db;
+  final Future<String?> Function() offlineUserId;
+
+  /// Writes made offline, waiting to be sent. Shown in the offline banner.
+  final ValueNotifier<int> pendingCount = ValueNotifier(0);
+  static const _kQueue = 'pending_writes';
   bool _syncing = false;
   Future<void> _pulls = Future.value();
 
@@ -41,6 +98,7 @@ class SyncService {
     if (_syncing || !_hasSession) return SyncResult.skipped;
     _syncing = true;
     try {
+      await _serial(_flushQueue);
       await _serial(() => Future.wait([
             _syncSongs(),
             _syncSetlistsAndJoins(),
@@ -247,27 +305,103 @@ class SyncService {
       }) ??
       false;
 
+  Future<List<PendingWrite>> _loadQueue() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_kQueue);
+    if (raw == null) return [];
+    return [
+      for (final j in jsonDecode(raw) as List)
+        PendingWrite.fromJson(j as Map<String, dynamic>),
+    ];
+  }
+
+  Future<void> _saveQueue(List<PendingWrite> q) async {
+    await (await SharedPreferences.getInstance())
+        .setString(_kQueue, jsonEncode([for (final w in q) w.toJson()]));
+    pendingCount.value = q.length;
+  }
+
+  /// Sends queued writes in order. Stops at the first network failure (the
+  /// rest stay queued); a write the server rejects (RLS, row since deleted)
+  /// is dropped so it can't block the queue forever.
+  Future<void> _flushQueue() async {
+    final q = await _loadQueue();
+    if (q.isEmpty || !_hasSession) return;
+    while (q.isNotEmpty) {
+      try {
+        await q.first.run();
+      } catch (e, st) {
+        if (isNetworkError(e)) break;
+        // ponytail: rejected offline writes are only logged. Surface them to
+        // the user if teams report "my offline edit vanished".
+        if (kDebugMode) debugPrint('Dropped queued ${q.first.toJson()}: $e\n$st');
+      }
+      q.removeAt(0);
+      await _saveQueue(q);
+    }
+  }
+
+  /// Sends [writes] in order, then re-pulls the affected cache. Offline (no
+  /// session, or a network failure part-way) the remaining writes are queued
+  /// for the next sync and this still returns true — the change is saved.
+  /// False only when the server rejects the write.
+  Future<bool> _send(
+    String label,
+    List<PendingWrite> writes,
+    Future<void> Function() resync,
+  ) async {
+    var i = 0;
+    if (_hasSession) {
+      await _serial(_flushQueue); // keep queued writes ahead of this one
+      if ((await _loadQueue()).isEmpty) {
+        try {
+          for (; i < writes.length; i++) {
+            await writes[i].run();
+          }
+        } catch (e, st) {
+          if (!isNetworkError(e)) {
+            if (kDebugMode) debugPrint('$label failed: $e\n$st');
+            // A partial multi-row write (reorder) — show the server's truth.
+            await _guard('$label re-pull', () => _serial(resync));
+            return false;
+          }
+        }
+        if (i == writes.length) {
+          await _guard('$label re-pull', () => _serial(resync));
+          return true;
+        }
+      }
+    }
+    final rest = writes.sublist(i);
+    await _serial(() async => _saveQueue([...await _loadQueue(), ...rest]));
+    return true;
+  }
+
+  /// Before sign-out: send what we can, then drop the rest — queued writes
+  /// must never replay under the next account's session.
+  Future<void> flushAndClearQueue() => _serial(() async {
+        await _flushQueue();
+        await _saveQueue([]);
+      });
+
+  Future<String?> _userId() async =>
+      supabase.auth.currentUser?.id ?? await offlineUserId();
+
   /// Toggle "answered" on a prayer request. Author or leader per web RLS.
-  Future<bool> setPrayerAnswered(String id, bool answered) => _write(
+  Future<bool> setPrayerAnswered(String id, bool answered) => _send(
       'Set prayer answered',
-      () => supabase
-          .from('prayer_requests')
-          .update({'is_answered': answered}).eq('id', id),
+      [PendingWrite.update('prayer_requests', {'is_answered': answered}, {'id': id})],
       _syncPrayerRequests);
 
   /// Delete a prayer request. Author or leader per web RLS.
-  Future<bool> deletePrayerRequest(String id) => _write('Delete prayer',
-      () => supabase.from('prayer_requests').delete().eq('id', id),
-      _syncPrayerRequests);
+  Future<bool> deletePrayerRequest(String id) => _send('Delete prayer',
+      [PendingWrite.delete('prayer_requests', {'id': id})], _syncPrayerRequests);
 
   Future<bool> postPrayerRequest(String body) async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return false;
-    return _write(
+    final uid = await _userId();
+    if (uid == null) return false;
+    return _send(
         'Post prayer',
-        () => supabase
-            .from('prayer_requests')
-            .insert({'author_id': user.id, 'body': body}),
+        [PendingWrite.insert('prayer_requests', {'author_id': uid, 'body': body})],
         _syncPrayerRequests);
   }
 
@@ -297,17 +431,14 @@ class SyncService {
   }
 
   /// Toggle pin on an announcement. Leader-only via RLS.
-  Future<bool> togglePinAnnouncement(String id, bool pinned) => _write(
+  Future<bool> togglePinAnnouncement(String id, bool pinned) => _send(
       'Toggle pin',
-      () => supabase
-          .from('announcements')
-          .update({'pinned': pinned}).eq('id', id),
+      [PendingWrite.update('announcements', {'pinned': pinned}, {'id': id})],
       _syncAnnouncements);
 
   /// Delete an announcement. Leader-only via RLS.
-  Future<bool> deleteAnnouncement(String id) => _write('Delete announcement',
-      () => supabase.from('announcements').delete().eq('id', id),
-      _syncAnnouncements);
+  Future<bool> deleteAnnouncement(String id) => _send('Delete announcement',
+      [PendingWrite.delete('announcements', {'id': id})], _syncAnnouncements);
 
   // ── Devotions (leader writes) ──────────────────────────────────────
   Future<String?> postDevotion({
@@ -334,8 +465,8 @@ class SyncService {
     });
   }
 
-  Future<bool> deleteDevotion(String id) => _write('Delete devotion',
-      () => supabase.from('devotions').delete().eq('id', id), _syncDevotions);
+  Future<bool> deleteDevotion(String id) => _send('Delete devotion',
+      [PendingWrite.delete('devotions', {'id': id})], _syncDevotions);
 
   // ── Songs (leader writes) ──────────────────────────────────────────
   Future<String?> createSong({
@@ -381,22 +512,24 @@ class SyncService {
     String chordproBody = '',
     String? referenceUrl,
   }) =>
-      _write(
+      _send(
           'Update song',
-          () => supabase.from('songs').update({
-                'title': title,
-                'artist': artist,
-                'original_key': originalKey,
-                'bpm': bpm,
-                'tags': tags,
-                'chordpro_body': chordproBody,
-                'reference_url': referenceUrl,
-                'updated_at': DateTime.now().toUtc().toIso8601String(),
-              }).eq('id', id),
+          [
+            PendingWrite.update('songs', {
+              'title': title,
+              'artist': artist,
+              'original_key': originalKey,
+              'bpm': bpm,
+              'tags': tags,
+              'chordpro_body': chordproBody,
+              'reference_url': referenceUrl,
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            }, {'id': id}),
+          ],
           _syncSongs);
 
-  Future<bool> deleteSong(String id) => _write('Delete song',
-      () => supabase.from('songs').delete().eq('id', id), _syncSongs);
+  Future<bool> deleteSong(String id) =>
+      _send('Delete song', [PendingWrite.delete('songs', {'id': id})], _syncSongs);
 
   // ── Setlists (leader writes) ───────────────────────────────────────
   Future<String?> createSetlist({
@@ -422,9 +555,8 @@ class SyncService {
     });
   }
 
-  Future<bool> deleteSetlist(String id) => _write('Delete setlist',
-      () => supabase.from('setlists').delete().eq('id', id),
-      _syncSetlistsAndJoins);
+  Future<bool> deleteSetlist(String id) => _send('Delete setlist',
+      [PendingWrite.delete('setlists', {'id': id})], _syncSetlistsAndJoins);
 
   /// Appends [songId] after the setlist's current last song. The position is
   /// read from the server, not the local cache, so a teammate's unsynced add
@@ -452,13 +584,12 @@ class SyncService {
       }, _syncSetlistsAndJoins);
 
   Future<bool> removeSongFromSetlist(String setlistId, String songId) =>
-      _write(
+      _send(
           'Remove song from setlist',
-          () => supabase
-              .from('setlist_songs')
-              .delete()
-              .eq('setlist_id', setlistId)
-              .eq('song_id', songId),
+          [
+            PendingWrite.delete(
+                'setlist_songs', {'setlist_id': setlistId, 'song_id': songId}),
+          ],
           _syncSetlistsAndJoins);
 
   /// Update a setlist's date / theme / notes. Leader-only via RLS.
@@ -468,13 +599,15 @@ class SyncService {
     String? theme,
     String? notes,
   }) =>
-      _write(
+      _send(
           'Update setlist',
-          () => supabase.from('setlists').update({
-                'service_date': ymd(serviceDate),
-                'theme': (theme != null && theme.isNotEmpty) ? theme : null,
-                'notes': (notes != null && notes.isNotEmpty) ? notes : null,
-              }).eq('id', id),
+          [
+            PendingWrite.update('setlists', {
+              'service_date': ymd(serviceDate),
+              'theme': (theme != null && theme.isNotEmpty) ? theme : null,
+              'notes': (notes != null && notes.isNotEmpty) ? notes : null,
+            }, {'id': id}),
+          ],
           _syncSetlistsAndJoins);
 
   /// Rewrite the `position` column for every song in a setlist to match the
@@ -483,24 +616,17 @@ class SyncService {
     String setlistId,
     List<String> orderedSongIds,
   ) =>
-      _write('Reorder setlist', () async {
-        // ponytail: one update per row, not atomic — a dropped connection
-        // leaves a partial order. Upgrade path: a reorder RPC in Postgres.
-        try {
-          for (var i = 0; i < orderedSongIds.length; i++) {
-            await supabase
-                .from('setlist_songs')
-                .update({'position': i})
-                .eq('setlist_id', setlistId)
-                .eq('song_id', orderedSongIds[i]);
-          }
-        } catch (_) {
-          // Show the server's actual (possibly partial) order, not the
-          // optimistic one.
-          await _serial(_syncSetlistsAndJoins);
-          rethrow;
-        }
-      }, _syncSetlistsAndJoins);
+      // ponytail: one update per row, not atomic — a rejected row leaves a
+      // partial order (a dropped connection queues the rest). Upgrade path: a
+      // reorder RPC in Postgres.
+      _send(
+          'Reorder setlist',
+          [
+            for (var i = 0; i < orderedSongIds.length; i++)
+              PendingWrite.update('setlist_songs', {'position': i},
+                  {'setlist_id': setlistId, 'song_id': orderedSongIds[i]}),
+          ],
+          _syncSetlistsAndJoins);
 
   /// Leader-only — create a public share link for a song or setlist and return
   /// its token (the DB generates it). Mirrors the web createShareLink.
@@ -530,17 +656,19 @@ class SyncService {
     required String userId,
     required String role,
   }) =>
-      _write(
+      _send(
           'Assign schedule',
-          () => supabase.from('schedule_assignments').insert({
-                'service_date': ymd(serviceDate),
-                'user_id': userId,
-                'role': role,
-              }),
+          [
+            PendingWrite.insert('schedule_assignments', {
+              'service_date': ymd(serviceDate),
+              'user_id': userId,
+              'role': role,
+            }),
+          ],
           _syncProfilesAndSchedule);
 
-  Future<bool> unassignSchedule(String id) => _write('Unassign',
-      () => supabase.from('schedule_assignments').delete().eq('id', id),
+  Future<bool> unassignSchedule(String id) => _send('Unassign',
+      [PendingWrite.delete('schedule_assignments', {'id': id})],
       _syncProfilesAndSchedule);
 
   // ── Song notes ────────────────────────────────────────────────────
@@ -575,19 +703,20 @@ class SyncService {
   }
 
   Future<bool> postSongNote(String songId, String body) async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return false;
-    return _write(
+    final uid = await _userId();
+    if (uid == null) return false;
+    return _send(
         'Post song note',
-        () => supabase
-            .from('song_notes')
-            .insert({'song_id': songId, 'author_id': user.id, 'body': body}),
+        [
+          PendingWrite.insert(
+              'song_notes', {'song_id': songId, 'author_id': uid, 'body': body}),
+        ],
         () => syncSongNotes(songId));
   }
 
-  Future<bool> deleteSongNote(String songId, String id) => _write(
+  Future<bool> deleteSongNote(String songId, String id) => _send(
       'Delete song note',
-      () => supabase.from('song_notes').delete().eq('id', id),
+      [PendingWrite.delete('song_notes', {'id': id})],
       () => syncSongNotes(songId));
 
   // ── Profile (self-update) ─────────────────────────────────────────
@@ -595,14 +724,16 @@ class SyncService {
     required String displayName,
     List<String>? instruments,
   }) async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return false;
-    return _write(
+    final uid = await _userId();
+    if (uid == null) return false;
+    return _send(
         'Update profile',
-        () => supabase.from('profiles').update({
-              'display_name': displayName,
-              'instruments': ?instruments,
-            }).eq('id', user.id),
+        [
+          PendingWrite.update('profiles', {
+            'display_name': displayName,
+            'instruments': ?instruments,
+          }, {'id': uid}),
+        ],
         _syncProfilesAndSchedule);
   }
 
@@ -646,9 +777,9 @@ class SyncService {
   }
 
   /// Leader-only — change another member's role between 'leader' / 'member'.
-  Future<bool> setMemberRole(String userId, String role) => _write(
+  Future<bool> setMemberRole(String userId, String role) => _send(
       'Set member role',
-      () => supabase.from('profiles').update({'role': role}).eq('id', userId),
+      [PendingWrite.update('profiles', {'role': role}, {'id': userId})],
       _syncProfilesAndSchedule);
 }
 

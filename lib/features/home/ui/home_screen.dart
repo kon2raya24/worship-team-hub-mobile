@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -96,7 +97,7 @@ class HomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (offline)
-              _OfflineBanner()
+              _OfflineBanner(pending: ref.read(syncServiceProvider).pendingCount)
             else
               _SyncBadge(state: sync, online: online),
             const SizedBox(height: 16),
@@ -172,8 +173,12 @@ class _SyncBadge extends StatelessWidget {
 }
 
 /// Shown on the home screen when the user signed in via biometric while
-/// offline. The Drift cache is readable; writes silently fail.
+/// offline. The Drift cache is readable; writes queue until reconnect.
 class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.pending});
+
+  final ValueListenable<int> pending;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -189,13 +194,16 @@ class _OfflineBanner extends StatelessWidget {
               size: 14, color: Sanctuary.auroraAmber),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              'Offline · using cached data from your last sync. '
-              'Posting + edits are paused until you\'re back online.',
-              style: const TextStyle(
-                color: Sanctuary.auroraAmber,
-                fontSize: 11,
-                height: 1.4,
+            child: ValueListenableBuilder<int>(
+              valueListenable: pending,
+              builder: (_, n, _) => Text(
+                'Offline · using cached data from your last sync. '
+                '${n == 0 ? 'Changes you make are saved and sent when you\'re back online.' : '$n change${n == 1 ? '' : 's'} waiting to send.'}',
+                style: const TextStyle(
+                  color: Sanctuary.auroraAmber,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
               ),
             ),
           ),
@@ -226,6 +234,7 @@ class _SignOutDialogState extends ConsumerState<_SignOutDialog> {
       // relying on the reactive redirect alone could leave the user on a blank
       // aurora background if it doesn't re-fire.
       ref.read(offlineModeProvider.notifier).state = false;
+      await ref.read(syncServiceProvider).flushAndClearQueue();
       await PushService.unregister();
       await supabase.auth.signOut();
       router.go('/login');
