@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/push_service.dart';
+import '../../../core/reminder_service.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/theme.dart';
 import '../../../core/update_checker.dart';
@@ -236,6 +237,7 @@ class _SignOutDialogState extends ConsumerState<_SignOutDialog> {
       ref.read(offlineModeProvider.notifier).state = false;
       await ref.read(syncServiceProvider).flushAndClearQueue();
       await PushService.unregister();
+      await ReminderService.clear();
       await supabase.auth.signOut();
       router.go('/login');
       if (mounted) Navigator.of(context).pop();

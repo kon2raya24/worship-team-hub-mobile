@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 import '../data/sync/connectivity.dart';
+import '../data/sync/providers.dart';
 import '../data/sync/sync_service.dart';
 import '../features/auth/auth_provider.dart';
 import 'push_service.dart';
+import 'reminder_service.dart';
 import 'supabase_client.dart';
 
 /// Wraps every primary route with a persistent bottom navigation bar.
@@ -50,6 +52,13 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.listenManual(authStateProvider, (_, next) {
       if (next.value?.event == AuthChangeEvent.signedIn) _registerPush();
     });
+    // Re-plan "serving tomorrow" reminders whenever the synced schedule
+    // changes.
+    ref.listenManual(upcomingScheduleStreamProvider, (_, next) {
+      final uid = supabase.auth.currentUser?.id;
+      final list = next.value;
+      if (uid != null && list != null) unawaited(ReminderService.sync(list, uid));
+    }, fireImmediately: true);
   }
 
   void _registerPush() {
