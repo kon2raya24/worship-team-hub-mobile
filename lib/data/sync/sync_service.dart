@@ -22,10 +22,6 @@ class SyncService {
 
   final AppDb _db;
   bool _syncing = false;
-  DateTime? _lastSyncedAt;
-
-  DateTime? get lastSyncedAt => _lastSyncedAt;
-  bool get isSyncing => _syncing;
 
   Future<SyncResult> syncAll() async {
     if (_syncing) return SyncResult.skipped;
@@ -39,7 +35,6 @@ class SyncService {
         _syncPrayerRequests(),
         _syncAnnouncements(),
       ]);
-      _lastSyncedAt = DateTime.now();
       return SyncResult.ok;
     } catch (e, st) {
       if (kDebugMode) {
@@ -72,17 +67,13 @@ class SyncService {
         updatedAt: DateTime.parse(m['updated_at'] as String),
       );
     }).toList();
-    await _db.replaceSongs(companions);
+    await _db.replaceAll(_db.songs, companions);
   }
 
   Future<void> _syncSetlistsAndJoins() async {
-    final today = DateTime.now();
     // Pull a bounded window of PAST setlists too (not just upcoming) so the
     // history is browsable/openable offline, matching the web app.
-    final cutoff = DateTime(today.year, today.month, today.day)
-        .subtract(const Duration(days: 90))
-        .toIso8601String()
-        .substring(0, 10);
+    final cutoff = ymd(startOfToday().subtract(const Duration(days: 90)));
     final rows = await supabase
         .from('setlists')
         .select(
@@ -117,17 +108,14 @@ class SyncService {
       }).toList();
     }
 
-    await _db.replaceSetlists(setlistCompanions);
+    await _db.replaceAll(_db.setlists, setlistCompanions);
     for (final entry in perSetlistSongs.entries) {
       await _db.replaceSetlistSongs(entry.key, entry.value);
     }
   }
 
   Future<void> _syncProfilesAndSchedule() async {
-    final today = DateTime.now();
-    final cutoff = DateTime(today.year, today.month, today.day)
-        .toIso8601String()
-        .substring(0, 10);
+    final cutoff = ymd(startOfToday());
 
     final results = await Future.wait([
       supabase.from('profiles').select('id, display_name, role'),
@@ -146,7 +134,7 @@ class SyncService {
         role: Value((m['role'] as String?) ?? 'member'),
       );
     }).toList();
-    await _db.replaceProfiles(profileRows);
+    await _db.replaceAll(_db.profiles, profileRows);
 
     final assignmentRows = (results[1] as List).map((r) {
       final m = r as Map<String, dynamic>;
@@ -176,7 +164,7 @@ class SyncService {
         publishedAt: DateTime.parse(m['published_at'] as String),
       );
     }).toList();
-    await _db.replaceDevotions(companions);
+    await _db.replaceAll(_db.devotions, companions);
   }
 
   Future<void> _syncPrayerRequests() async {
@@ -199,7 +187,7 @@ class SyncService {
         createdAt: DateTime.parse(m['created_at'] as String),
       );
     }).toList();
-    await _db.replacePrayerRequests(companions);
+    await _db.replaceAll(_db.prayerRequests, companions);
   }
 
   Future<void> _syncAnnouncements() async {
@@ -218,49 +206,55 @@ class SyncService {
         createdAt: DateTime.parse(m['created_at'] as String),
       );
     }).toList();
-    await _db.replaceAnnouncements(companions);
+    await _db.replaceAll(_db.announcements, companions);
   }
+
+  /// Runs [op]; on failure logs in debug and returns null.
+  Future<T?> _guard<T>(String label, Future<T> Function() op) async {
+    try {
+      return await op();
+    } catch (e, st) {
+      if (kDebugMode) debugPrint('$label failed: $e\n$st');
+      return null;
+    }
+  }
+
+  /// A server write followed by a re-pull of the affected cache. False on any
+  /// failure (including the re-pull).
+  Future<bool> _write(
+    String label,
+    Future<void> Function() op,
+    Future<void> Function() resync,
+  ) async =>
+      await _guard(label, () async {
+        await op();
+        await resync();
+        return true;
+      }) ??
+      false;
 
   /// Toggle "answered" on a prayer request. Author or leader per web RLS.
-  Future<bool> setPrayerAnswered(String id, bool answered) async {
-    try {
-      await supabase
+  Future<bool> setPrayerAnswered(String id, bool answered) => _write(
+      'Set prayer answered',
+      () => supabase
           .from('prayer_requests')
-          .update({'is_answered': answered})
-          .eq('id', id);
-      await _syncPrayerRequests();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Set prayer answered failed: $e\n$st');
-      return false;
-    }
-  }
+          .update({'is_answered': answered}).eq('id', id),
+      _syncPrayerRequests);
 
   /// Delete a prayer request. Author or leader per web RLS.
-  Future<bool> deletePrayerRequest(String id) async {
-    try {
-      await supabase.from('prayer_requests').delete().eq('id', id);
-      await _syncPrayerRequests();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Delete prayer failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> deletePrayerRequest(String id) => _write('Delete prayer',
+      () => supabase.from('prayer_requests').delete().eq('id', id),
+      _syncPrayerRequests);
 
   Future<bool> postPrayerRequest(String body) async {
     final user = supabase.auth.currentUser;
     if (user == null) return false;
-    try {
-      await supabase
-          .from('prayer_requests')
-          .insert({'author_id': user.id, 'body': body});
-      await _syncPrayerRequests();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Post prayer failed: $e\n$st');
-      return false;
-    }
+    return _write(
+        'Post prayer',
+        () => supabase
+            .from('prayer_requests')
+            .insert({'author_id': user.id, 'body': body}),
+        _syncPrayerRequests);
   }
 
   /// Leader-only — insert a new announcement and re-sync the feed.
@@ -272,7 +266,7 @@ class SyncService {
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
-    try {
+    return _guard<String?>('Post announcement', () async {
       final inserted = await supabase
           .from('announcements')
           .insert({
@@ -285,38 +279,21 @@ class SyncService {
           .single();
       await _syncAnnouncements();
       return inserted['id'] as String?;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Post announcement failed: $e\n$st');
-      return null;
-    }
+    });
   }
 
   /// Toggle pin on an announcement. Leader-only via RLS.
-  Future<bool> togglePinAnnouncement(String id, bool pinned) async {
-    try {
-      await supabase
+  Future<bool> togglePinAnnouncement(String id, bool pinned) => _write(
+      'Toggle pin',
+      () => supabase
           .from('announcements')
-          .update({'pinned': pinned})
-          .eq('id', id);
-      await _syncAnnouncements();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Toggle pin failed: $e\n$st');
-      return false;
-    }
-  }
+          .update({'pinned': pinned}).eq('id', id),
+      _syncAnnouncements);
 
   /// Delete an announcement. Leader-only via RLS.
-  Future<bool> deleteAnnouncement(String id) async {
-    try {
-      await supabase.from('announcements').delete().eq('id', id);
-      await _syncAnnouncements();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Delete announcement failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> deleteAnnouncement(String id) => _write('Delete announcement',
+      () => supabase.from('announcements').delete().eq('id', id),
+      _syncAnnouncements);
 
   // ── Devotions (leader writes) ──────────────────────────────────────
   Future<String?> postDevotion({
@@ -326,7 +303,7 @@ class SyncService {
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
-    try {
+    return _guard<String?>('Post devotion', () async {
       final row = await supabase
           .from('devotions')
           .insert({
@@ -340,22 +317,11 @@ class SyncService {
           .single();
       await _syncDevotions();
       return row['id'] as String?;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Post devotion failed: $e\n$st');
-      return null;
-    }
+    });
   }
 
-  Future<bool> deleteDevotion(String id) async {
-    try {
-      await supabase.from('devotions').delete().eq('id', id);
-      await _syncDevotions();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Delete devotion failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> deleteDevotion(String id) => _write('Delete devotion',
+      () => supabase.from('devotions').delete().eq('id', id), _syncDevotions);
 
   // ── Songs (leader writes) ──────────────────────────────────────────
   Future<String?> createSong({
@@ -369,7 +335,7 @@ class SyncService {
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
-    try {
+    return _guard<String?>('Create song', () async {
       final row = await supabase
           .from('songs')
           .insert({
@@ -388,10 +354,7 @@ class SyncService {
           .single();
       await _syncSongs();
       return row['id'] as String?;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Create song failed: $e\n$st');
-      return null;
-    }
+    });
   }
 
   Future<bool> updateSong({
@@ -403,36 +366,23 @@ class SyncService {
     List<String> tags = const [],
     String chordproBody = '',
     String? referenceUrl,
-  }) async {
-    try {
-      await supabase.from('songs').update({
-        'title': title,
-        'artist': artist,
-        'original_key': originalKey,
-        'bpm': bpm,
-        'tags': tags,
-        'chordpro_body': chordproBody,
-        'reference_url': referenceUrl,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', id);
-      await _syncSongs();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Update song failed: $e\n$st');
-      return false;
-    }
-  }
+  }) =>
+      _write(
+          'Update song',
+          () => supabase.from('songs').update({
+                'title': title,
+                'artist': artist,
+                'original_key': originalKey,
+                'bpm': bpm,
+                'tags': tags,
+                'chordpro_body': chordproBody,
+                'reference_url': referenceUrl,
+                'updated_at': DateTime.now().toUtc().toIso8601String(),
+              }).eq('id', id),
+          _syncSongs);
 
-  Future<bool> deleteSong(String id) async {
-    try {
-      await supabase.from('songs').delete().eq('id', id);
-      await _syncSongs();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Delete song failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> deleteSong(String id) => _write('Delete song',
+      () => supabase.from('songs').delete().eq('id', id), _syncSongs);
 
   // ── Setlists (leader writes) ───────────────────────────────────────
   Future<String?> createSetlist({
@@ -442,12 +392,11 @@ class SyncService {
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
-    try {
+    return _guard<String?>('Create setlist', () async {
       final row = await supabase
           .from('setlists')
           .insert({
-            'service_date':
-                serviceDate.toIso8601String().substring(0, 10),
+            'service_date': ymd(serviceDate),
             if (theme != null && theme.isNotEmpty) 'theme': theme,
             if (notes != null && notes.isNotEmpty) 'notes': notes,
             'leader_id': user.id,
@@ -456,59 +405,39 @@ class SyncService {
           .single();
       await _syncSetlistsAndJoins();
       return row['id'] as String?;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Create setlist failed: $e\n$st');
-      return null;
-    }
+    });
   }
 
-  Future<bool> deleteSetlist(String id) async {
-    try {
-      await supabase.from('setlists').delete().eq('id', id);
-      await _syncSetlistsAndJoins();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Delete setlist failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> deleteSetlist(String id) => _write('Delete setlist',
+      () => supabase.from('setlists').delete().eq('id', id),
+      _syncSetlistsAndJoins);
 
   Future<bool> addSongToSetlist(
     String setlistId,
     String songId,
     int position, {
     String? playedInKey,
-  }) async {
-    try {
-      await supabase.from('setlist_songs').insert({
-        'setlist_id': setlistId,
-        'song_id': songId,
-        'position': position,
-        if (playedInKey != null && playedInKey.isNotEmpty)
-          'played_in_key': playedInKey,
-      });
-      await _syncSetlistsAndJoins();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Add song to setlist failed: $e\n$st');
-      return false;
-    }
-  }
+  }) =>
+      _write(
+          'Add song to setlist',
+          () => supabase.from('setlist_songs').insert({
+                'setlist_id': setlistId,
+                'song_id': songId,
+                'position': position,
+                if (playedInKey != null && playedInKey.isNotEmpty)
+                  'played_in_key': playedInKey,
+              }),
+          _syncSetlistsAndJoins);
 
-  Future<bool> removeSongFromSetlist(String setlistId, String songId) async {
-    try {
-      await supabase
-          .from('setlist_songs')
-          .delete()
-          .eq('setlist_id', setlistId)
-          .eq('song_id', songId);
-      await _syncSetlistsAndJoins();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Remove song from setlist failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> removeSongFromSetlist(String setlistId, String songId) =>
+      _write(
+          'Remove song from setlist',
+          () => supabase
+              .from('setlist_songs')
+              .delete()
+              .eq('setlist_id', setlistId)
+              .eq('song_id', songId),
+          _syncSetlistsAndJoins);
 
   /// Update a setlist's date / theme / notes. Leader-only via RLS.
   Future<bool> updateSetlist({
@@ -516,42 +445,31 @@ class SyncService {
     required DateTime serviceDate,
     String? theme,
     String? notes,
-  }) async {
-    try {
-      await supabase.from('setlists').update({
-        'service_date': serviceDate.toIso8601String().substring(0, 10),
-        'theme': (theme != null && theme.isNotEmpty) ? theme : null,
-        'notes': (notes != null && notes.isNotEmpty) ? notes : null,
-      }).eq('id', id);
-      await _syncSetlistsAndJoins();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Update setlist failed: $e\n$st');
-      return false;
-    }
-  }
+  }) =>
+      _write(
+          'Update setlist',
+          () => supabase.from('setlists').update({
+                'service_date': ymd(serviceDate),
+                'theme': (theme != null && theme.isNotEmpty) ? theme : null,
+                'notes': (notes != null && notes.isNotEmpty) ? notes : null,
+              }).eq('id', id),
+          _syncSetlistsAndJoins);
 
   /// Rewrite the `position` column for every song in a setlist to match the
   /// given order. Mirrors the web drag-to-reorder. Leader-only via RLS.
   Future<bool> reorderSetlistSongs(
     String setlistId,
     List<String> orderedSongIds,
-  ) async {
-    try {
-      for (var i = 0; i < orderedSongIds.length; i++) {
-        await supabase
-            .from('setlist_songs')
-            .update({'position': i})
-            .eq('setlist_id', setlistId)
-            .eq('song_id', orderedSongIds[i]);
-      }
-      await _syncSetlistsAndJoins();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Reorder setlist failed: $e\n$st');
-      return false;
-    }
-  }
+  ) =>
+      _write('Reorder setlist', () async {
+        for (var i = 0; i < orderedSongIds.length; i++) {
+          await supabase
+              .from('setlist_songs')
+              .update({'position': i})
+              .eq('setlist_id', setlistId)
+              .eq('song_id', orderedSongIds[i]);
+        }
+      }, _syncSetlistsAndJoins);
 
   /// Leader-only — create a public share link for a song or setlist and return
   /// its token (the DB generates it). Mirrors the web createShareLink.
@@ -561,7 +479,7 @@ class SyncService {
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
-    try {
+    return _guard<String?>('Create share link', () async {
       final row = await supabase
           .from('share_links')
           .insert({
@@ -572,10 +490,7 @@ class SyncService {
           .select('token')
           .single();
       return row['token'] as String?;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Create share link failed: $e\n$st');
-      return null;
-    }
+    });
   }
 
   // ── Schedule (leader writes) ───────────────────────────────────────
@@ -583,32 +498,19 @@ class SyncService {
     required DateTime serviceDate,
     required String userId,
     required String role,
-  }) async {
-    try {
-      await supabase.from('schedule_assignments').insert({
-        'service_date':
-            serviceDate.toIso8601String().substring(0, 10),
-        'user_id': userId,
-        'role': role,
-      });
-      await _syncProfilesAndSchedule();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Assign schedule failed: $e\n$st');
-      return false;
-    }
-  }
+  }) =>
+      _write(
+          'Assign schedule',
+          () => supabase.from('schedule_assignments').insert({
+                'service_date': ymd(serviceDate),
+                'user_id': userId,
+                'role': role,
+              }),
+          _syncProfilesAndSchedule);
 
-  Future<bool> unassignSchedule(String id) async {
-    try {
-      await supabase.from('schedule_assignments').delete().eq('id', id);
-      await _syncProfilesAndSchedule();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Unassign failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> unassignSchedule(String id) => _write('Unassign',
+      () => supabase.from('schedule_assignments').delete().eq('id', id),
+      _syncProfilesAndSchedule);
 
   // ── Song notes ────────────────────────────────────────────────────
   /// Pulls every note for one song. Called on-demand when the song detail
@@ -643,28 +545,18 @@ class SyncService {
   Future<bool> postSongNote(String songId, String body) async {
     final user = supabase.auth.currentUser;
     if (user == null) return false;
-    try {
-      await supabase
-          .from('song_notes')
-          .insert({'song_id': songId, 'author_id': user.id, 'body': body});
-      await syncSongNotes(songId);
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Post song note failed: $e\n$st');
-      return false;
-    }
+    return _write(
+        'Post song note',
+        () => supabase
+            .from('song_notes')
+            .insert({'song_id': songId, 'author_id': user.id, 'body': body}),
+        () => syncSongNotes(songId));
   }
 
-  Future<bool> deleteSongNote(String songId, String id) async {
-    try {
-      await supabase.from('song_notes').delete().eq('id', id);
-      await syncSongNotes(songId);
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Delete song note failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> deleteSongNote(String songId, String id) => _write(
+      'Delete song note',
+      () => supabase.from('song_notes').delete().eq('id', id),
+      () => syncSongNotes(songId));
 
   // ── Profile (self-update) ─────────────────────────────────────────
   Future<bool> updateMyProfile({
@@ -673,17 +565,13 @@ class SyncService {
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return false;
-    try {
-      await supabase.from('profiles').update({
-        'display_name': displayName,
-        if (instruments != null) 'instruments': instruments,
-      }).eq('id', user.id);
-      await _syncProfilesAndSchedule();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Update profile failed: $e\n$st');
-      return false;
-    }
+    return _write(
+        'Update profile',
+        () => supabase.from('profiles').update({
+              'display_name': displayName,
+              if (instruments != null) 'instruments': instruments,
+            }).eq('id', user.id),
+        _syncProfilesAndSchedule);
   }
 
   /// Leader-only bulk insert. Returns (added, skipped) on success or null
@@ -695,7 +583,7 @@ class SyncService {
   }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
-    try {
+    return _guard('Bulk insert', () async {
       var toInsert = rows;
       var skipped = 0;
       if (skipExisting && rows.isNotEmpty) {
@@ -725,23 +613,14 @@ class SyncService {
       }
       await _syncSongs();
       return (added: toInsert.length, skipped: skipped);
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Bulk insert failed: $e\n$st');
-      return null;
-    }
+    });
   }
 
   /// Leader-only — change another member's role between 'leader' / 'member'.
-  Future<bool> setMemberRole(String userId, String role) async {
-    try {
-      await supabase.from('profiles').update({'role': role}).eq('id', userId);
-      await _syncProfilesAndSchedule();
-      return true;
-    } catch (e, st) {
-      if (kDebugMode) debugPrint('Set member role failed: $e\n$st');
-      return false;
-    }
-  }
+  Future<bool> setMemberRole(String userId, String role) => _write(
+      'Set member role',
+      () => supabase.from('profiles').update({'role': role}).eq('id', userId),
+      _syncProfilesAndSchedule);
 }
 
 enum SyncResult { ok, skipped, failed }

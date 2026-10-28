@@ -4,6 +4,21 @@
 /// directives, plus inline [Chord] tokens.
 library;
 
+const sharpNotes = [
+  'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
+];
+const flatNotes = [
+  'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
+];
+
+/// Pitch class (0-11) for a note name; null if unrecognized.
+int? pitchClass(String note) {
+  final s = sharpNotes.indexOf(note);
+  if (s != -1) return s;
+  final f = flatNotes.indexOf(note);
+  return f == -1 ? null : f;
+}
+
 class ParsedSong {
   ParsedSong({required this.directives, required this.sections});
 
@@ -180,12 +195,6 @@ class ChordPro {
   }
 
   // ── Transposition primitives ───────────────────────────────────────────
-  static const _sharpScale = [
-    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
-  ];
-  static const _flatScale = [
-    'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
-  ];
   static const _flatKeys = {
     'F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb',
     'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm', 'Abm',
@@ -210,7 +219,7 @@ class ChordPro {
     if (parsed == null) return chord;
     final (rootIdx, suffix) = parsed;
     final newIdx = ((rootIdx + semitones) % 12 + 12) % 12;
-    final newRoot = useFlats ? _flatScale[newIdx] : _sharpScale[newIdx];
+    final newRoot = useFlats ? flatNotes[newIdx] : sharpNotes[newIdx];
     return '$newRoot$suffix';
   }
 
@@ -233,17 +242,9 @@ class ChordPro {
         i++;
       }
     }
-    final idx = _noteIndex(rootStr);
+    final idx = pitchClass(rootStr);
     if (idx == null) return null;
     return (idx, chord.substring(i));
-  }
-
-  static int? _noteIndex(String note) {
-    final sharpIdx = _sharpScale.indexOf(note);
-    if (sharpIdx != -1) return sharpIdx;
-    final flatIdx = _flatScale.indexOf(note);
-    if (flatIdx != -1) return flatIdx;
-    return null;
   }
 
   /// Semitone delta from [fromKey] to [toKey] (e.g. G → A = +2).

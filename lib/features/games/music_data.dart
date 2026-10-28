@@ -79,7 +79,7 @@ bool chordsEqual(String a, String b) {
   final ra = _splitChord(na);
   final rb = _splitChord(nb);
   if (ra == null || rb == null) return false;
-  return _noteIdx(ra.root) == _noteIdx(rb.root) && ra.suffix == rb.suffix;
+  return pitchClass(ra.root) == pitchClass(rb.root) && ra.suffix == rb.suffix;
 }
 
 class _Parsed {
@@ -103,22 +103,6 @@ _Parsed? _splitChord(String s) {
   }
   return _Parsed(root, s.substring(i));
 }
-
-const _sharpScale = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const _flatScale = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-
-int? _noteIdx(String note) {
-  final s = _sharpScale.indexOf(note);
-  if (s != -1) return s;
-  final f = _flatScale.indexOf(note);
-  if (f != -1) return f;
-  return null;
-}
-
-/// Convenience re-export of ChordPro.transposeChord so games don't have to
-/// import from the chord viewer module directly.
-String transposeChordInKey(String chord, int semitones, bool useFlats) =>
-    ChordPro.transposeChord(chord, semitones, useFlats);
 
 // ─── Roman numerals / diatonic chords ─────────────────────────────────────
 

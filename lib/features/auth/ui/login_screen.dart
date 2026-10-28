@@ -6,11 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show
-        AuthException,
-        AuthRetryableFetchException,
-        AuthenticatorAssuranceLevels,
-        FactorStatus;
+    show AuthenticatorAssuranceLevels, FactorStatus;
 
 import '../../../core/supabase_client.dart';
 import '../../../core/theme.dart';
@@ -23,28 +19,6 @@ import 'brand_mark.dart';
 const _kRememberMeKey = 'remember_me';
 const _kRememberedEmailKey = 'remembered_email';
 const _kSignInTimeout = Duration(seconds: 10);
-
-/// True for errors that look like the device just can't reach Supabase
-/// (vs. a real auth rejection). Used to decide whether to fall back to the
-/// stored-credentials offline path.
-bool _isNetworkError(Object e) {
-  // supabase_flutter v2 throws this for any network-layer failure. Catch
-  // it by type so we don't depend on the message text.
-  if (e is AuthRetryableFetchException) return true;
-  if (e is TimeoutException) return true;
-  bool looksNetwork(String s) =>
-      s.contains('failed host lookup') ||
-      s.contains('network is unreachable') ||
-      s.contains('socketexception') ||
-      s.contains('connection refused') ||
-      s.contains('connection closed') ||
-      s.contains('connection reset') ||
-      s.contains('timeoutexception') ||
-      s.contains('clientexception') ||
-      s.contains('handshakeexception');
-  if (e is AuthException && looksNetwork(e.message.toLowerCase())) return true;
-  return looksNetwork(e.toString().toLowerCase());
-}
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -206,7 +180,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // If the failure is network-shaped, try the offline path with the
       // typed credentials. Real auth failures (bad password) fall through
       // and show the friendly error.
-      if (_isNetworkError(e)) {
+      if (isNetworkError(e)) {
         final ok = await _tryOfflineSignIn(svc, email, password);
         if (!mounted) return;
         if (ok) return;
@@ -285,7 +259,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // like a network problem, drop into offline mode so the user can still
       // read cached data. A real AuthException (credentials changed
       // online) means we need a fresh password.
-      if (_isNetworkError(e) && mounted) {
+      if (isNetworkError(e) && mounted) {
         ref.read(offlineModeProvider.notifier).state = true;
         // Router watches effectiveSignedInProvider — it will redirect us.
         return;

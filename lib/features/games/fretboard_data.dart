@@ -2,21 +2,9 @@
 // Ported 1:1 from the web app's lib/fretboard.ts so both platforms stay in
 // sync. Pure data/geometry — no audio, no Flutter imports.
 
-const List<String> _sharpNames = [
-  'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
-];
-const List<String> _flatNames = [
-  'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
-];
+import '../songs/chordpro/chordpro.dart';
 
-/// Pitch class (0-11) for a note name; null if unrecognized.
-int? pitchClass(String note) {
-  final s = _sharpNames.indexOf(note);
-  if (s != -1) return s;
-  final f = _flatNames.indexOf(note);
-  if (f != -1) return f;
-  return null;
-}
+export '../songs/chordpro/chordpro.dart' show pitchClass;
 
 /// Roots offered in the picker — guitar-idiomatic enharmonic spellings.
 const List<String> kRoots = [
@@ -30,7 +18,7 @@ bool rootUsesFlats(String root) => root.contains('b') || _flatRoots.contains(roo
 /// Spell a pitch class with sharp or flat names.
 String spell(int pc, bool useFlats) {
   final i = ((pc % 12) + 12) % 12;
-  return (useFlats ? _flatNames : _sharpNames)[i];
+  return (useFlats ? flatNotes : sharpNotes)[i];
 }
 
 /// Standard tuning, low → high (6th string E … 1st string e).

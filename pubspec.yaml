@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
 
   # Backend
   supabase_flutter: ^2.8.0
@@ -26,7 +25,6 @@ dependencies:
 
   # State management
   flutter_riverpod: ^2.5.1
-  riverpod_annotation: ^2.3.5
 
   # Navigation
   go_router: ^14.6.0
@@ -68,10 +66,9 @@ dependencies:
   local_auth_android: ^1.0.46
   flutter_secure_storage: ^9.2.2
 
-  # OTA update checker (polls GitHub Releases API; downloads the APK in-app
-  # with a progress bar via dio, then hands off to the system installer via
-  # open_filex — requestInstallPackages gates the install on Android 8+).
-  http: ^1.2.2
+  # OTA update checker (polls GitHub Releases API and downloads the APK in-app
+  # with a progress bar, both via dio; then hands off to the system installer
+  # via open_filex — requestInstallPackages gates the install on Android 8+).
   package_info_plus: ^8.0.2
   dio: ^5.7.0
   open_filex: ^4.5.0
@@ -85,9 +82,6 @@ dev_dependencies:
   # Code generation
   build_runner: ^2.4.13
   drift_dev: ^2.20.0
-  riverpod_generator: ^2.4.3
-  custom_lint: ^0.7.6
-  riverpod_lint: ^2.6.5
 
   # Launcher icon generator
   flutter_launcher_icons: ^0.14.1

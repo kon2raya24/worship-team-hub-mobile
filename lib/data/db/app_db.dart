@@ -173,20 +173,22 @@ class AppDb extends _$AppDb {
   Stream<SongRow?> watchSong(String id) =>
       (select(songs)..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  // Replace, not upsert, so songs deleted on the server are removed locally.
-  // _syncSongs pulls the full library, so the pulled set is authoritative.
-  Future<void> replaceSongs(List<SongsCompanion> rows) async {
-    await transaction(() async {
-      await delete(songs).go();
-      if (rows.isEmpty) return;
-      await batch((b) => b.insertAll(songs, rows));
-    });
-  }
+  // ── Full-table cache refresh ─────────────────────────────────────────
+  /// Replace, not upsert, so rows deleted on the server are removed locally.
+  /// Each sync pulls the full (windowed) set, so the pulled set is
+  /// authoritative.
+  Future<void> replaceAll<T extends Table, D>(
+    TableInfo<T, D> table,
+    List<Insertable<D>> rows,
+  ) =>
+      transaction(() async {
+        await delete(table).go();
+        if (rows.isNotEmpty) await batch((b) => b.insertAll(table, rows));
+      });
 
   // ── Setlists ─────────────────────────────────────────────────────────
   Stream<List<SetlistRow>> watchUpcomingSetlists() {
-    final today = DateTime.now();
-    final startOfDay = DateTime(today.year, today.month, today.day);
+    final startOfDay = startOfToday();
     return (select(setlists)
           ..where((t) => t.serviceDate.isBiggerOrEqualValue(startOfDay))
           ..orderBy([(t) => OrderingTerm.asc(t.serviceDate)]))
@@ -200,23 +202,11 @@ class AppDb extends _$AppDb {
 
   /// Past setlists (before today), newest first.
   Stream<List<SetlistRow>> watchPastSetlists() {
-    final today = DateTime.now();
-    final startOfDay = DateTime(today.year, today.month, today.day);
+    final startOfDay = startOfToday();
     return (select(setlists)
           ..where((t) => t.serviceDate.isSmallerThanValue(startOfDay))
           ..orderBy([(t) => OrderingTerm.desc(t.serviceDate)]))
         .watch();
-  }
-
-  // Replace the cached setlist set (the synced past-window + upcoming) so
-  // setlists deleted on the server drop out. Per-setlist songs are reconciled
-  // separately by replaceSetlistSongs.
-  Future<void> replaceSetlists(List<SetlistsCompanion> rows) async {
-    await transaction(() async {
-      await delete(setlists).go();
-      if (rows.isEmpty) return;
-      await batch((b) => b.insertAll(setlists, rows));
-    });
   }
 
   // ── Setlist songs ────────────────────────────────────────────────────
@@ -247,14 +237,6 @@ class AppDb extends _$AppDb {
   Future<ProfileRow?> getProfile(String id) =>
       (select(profiles)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<void> replaceProfiles(List<ProfilesCompanion> rows) async {
-    await transaction(() async {
-      await delete(profiles).go();
-      if (rows.isEmpty) return;
-      await batch((b) => b.insertAll(profiles, rows));
-    });
-  }
-
   Future<List<ProfileRow>> allProfiles() =>
       (select(profiles)..orderBy([(t) => OrderingTerm.asc(t.displayName)]))
           .get();
@@ -265,15 +247,6 @@ class AppDb extends _$AppDb {
             ..where((t) => t.songId.equals(songId))
             ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
           .watch();
-
-  Future<void> upsertSongNotes(List<SongNotesCompanion> rows) async {
-    if (rows.isEmpty) return;
-    await batch((b) {
-      for (final row in rows) {
-        b.insert(songNotes, row, mode: InsertMode.insertOrReplace);
-      }
-    });
-  }
 
   Future<void> replaceSongNotes(
     String songId,
@@ -289,8 +262,7 @@ class AppDb extends _$AppDb {
   // ── Schedule assignments ─────────────────────────────────────────────
   /// Watches upcoming assignments joined to member display name.
   Stream<List<UpcomingAssignment>> watchUpcomingAssignments() {
-    final today = DateTime.now();
-    final startOfDay = DateTime(today.year, today.month, today.day);
+    final startOfDay = startOfToday();
     final query = (select(scheduleAssignments).join([
       leftOuterJoin(
         profiles,
@@ -317,8 +289,7 @@ class AppDb extends _$AppDb {
   Future<void> replaceUpcomingAssignments(
     List<ScheduleAssignmentsCompanion> rows,
   ) async {
-    final today = DateTime.now();
-    final startOfDay = DateTime(today.year, today.month, today.day);
+    final startOfDay = startOfToday();
     await transaction(() async {
       await (delete(scheduleAssignments)
             ..where((t) => t.serviceDate.isBiggerOrEqualValue(startOfDay)))
@@ -329,51 +300,20 @@ class AppDb extends _$AppDb {
       });
     });
   }
-}
 
-class UpcomingAssignment {
-  UpcomingAssignment({required this.assignment, required this.memberName});
-  final ScheduleAssignmentRow assignment;
-  final String memberName;
-}
-
-extension AppDbReads on AppDb {
   Stream<List<DevotionRow>> watchDevotions() =>
       (select(devotions)..orderBy([(t) => OrderingTerm.desc(t.publishedAt)]))
           .watch();
-
-  Future<DevotionRow?> getDevotion(String id) =>
-      (select(devotions)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   /// Reactive single-devotion lookup — re-emits when the row changes, so the
   /// detail view stays fresh (mirrors [AppDb.watchSong]).
   Stream<DevotionRow?> watchDevotion(String id) =>
       (select(devotions)..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  // Replace the cached set (not upsert) so rows deleted on the server are
-  // removed locally instead of lingering forever.
-  Future<void> replaceDevotions(List<DevotionsCompanion> rows) async {
-    await transaction(() async {
-      await delete(devotions).go();
-      if (rows.isEmpty) return;
-      await batch((b) => b.insertAll(devotions, rows));
-    });
-  }
-
   Stream<List<PrayerRequestRow>> watchPrayerRequests() =>
       (select(prayerRequests)
             ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
           .watch();
-
-  Future<void> replacePrayerRequests(
-    List<PrayerRequestsCompanion> rows,
-  ) async {
-    await transaction(() async {
-      await delete(prayerRequests).go();
-      if (rows.isEmpty) return;
-      await batch((b) => b.insertAll(prayerRequests, rows));
-    });
-  }
 
   Stream<List<AnnouncementRow>> watchAnnouncements() =>
       (select(announcements)
@@ -382,17 +322,22 @@ extension AppDbReads on AppDb {
               (t) => OrderingTerm.desc(t.createdAt),
             ]))
           .watch();
-
-  Future<void> replaceAnnouncements(
-    List<AnnouncementsCompanion> rows,
-  ) async {
-    await transaction(() async {
-      await delete(announcements).go();
-      if (rows.isEmpty) return;
-      await batch((b) => b.insertAll(announcements, rows));
-    });
-  }
 }
+
+class UpcomingAssignment {
+  UpcomingAssignment({required this.assignment, required this.memberName});
+  final ScheduleAssignmentRow assignment;
+  final String memberName;
+}
+
+/// Local midnight today.
+DateTime startOfToday() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// `yyyy-MM-dd`, the format of Supabase `date` columns.
+String ymd(DateTime d) => d.toIso8601String().substring(0, 10);
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {

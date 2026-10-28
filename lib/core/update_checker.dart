@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -46,30 +45,17 @@ class UpdateChecker {
     final since = DateTime.now().millisecondsSinceEpoch - lastMs;
     if (since < _throttle.inMilliseconds) return;
 
-    final release = await _fetchLatestRelease();
-    if (release == null) return;
-    await prefs.setInt(
-      _kLastCheck,
-      DateTime.now().millisecondsSinceEpoch,
-    );
-
-    final current = await PackageInfo.fromPlatform();
-    final currentV = _Version.tryParse(current.version);
-    final latestV = _Version.tryParse(release.tag);
-    if (currentV == null || latestV == null) return;
-    if (!latestV.isNewerThan(currentV)) return;
+    final check = await _check();
+    if (check == null || !check.newer) return;
 
     // Respect "Skip this version" — user tapped Later last time and we
     // recorded the tag they don't want to be nagged about again. They'll
     // still be prompted when a tag newer than the skipped one ships.
-    final skipped = prefs.getString(_kSkippedTag);
-    if (skipped != null) {
-      final skippedV = _Version.tryParse(skipped);
-      if (skippedV != null && !latestV.isNewerThan(skippedV)) return;
-    }
+    final skipped = _Version.tryParse(prefs.getString(_kSkippedTag) ?? '');
+    if (skipped != null && !check.latest.isNewerThan(skipped)) return;
 
     if (!context.mounted) return;
-    await _promptUpdate(context, release);
+    await _promptUpdate(context, check.release);
   }
 
   /// User-initiated check (Settings → "Check for updates"). Unlike
@@ -77,34 +63,40 @@ class UpdateChecker {
   /// skipped tag, and returns an [UpdateCheckOutcome] so the caller can
   /// tell the user "you're up to date" or "couldn't check".
   static Future<UpdateCheckOutcome> checkNow(BuildContext context) async {
-    final release = await _fetchLatestRelease();
-    if (release == null) return UpdateCheckOutcome.failed;
+    final check = await _check();
+    if (check == null) return UpdateCheckOutcome.failed;
+    if (!check.newer) return UpdateCheckOutcome.upToDate;
+    if (context.mounted) await _promptUpdate(context, check.release);
+    return UpdateCheckOutcome.updateAvailable;
+  }
 
-    // Count this as a check so the next launch poll respects the throttle.
+  /// Fetches the latest release, stamps the throttle clock, and compares it
+  /// to the running build. Null when the fetch or either version parse fails.
+  static Future<({_LatestRelease release, _Version latest, bool newer})?>
+      _check() async {
+    final release = await _fetchLatestRelease();
+    if (release == null) return null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kLastCheck, DateTime.now().millisecondsSinceEpoch);
 
-    final current = await PackageInfo.fromPlatform();
-    final currentV = _Version.tryParse(current.version);
-    final latestV = _Version.tryParse(release.tag);
-    if (currentV == null || latestV == null) return UpdateCheckOutcome.failed;
-    if (!latestV.isNewerThan(currentV)) return UpdateCheckOutcome.upToDate;
-
-    if (!context.mounted) return UpdateCheckOutcome.updateAvailable;
-    await _promptUpdate(context, release);
-    return UpdateCheckOutcome.updateAvailable;
+    final current = _Version.tryParse((await PackageInfo.fromPlatform()).version);
+    final latest = _Version.tryParse(release.tag);
+    if (current == null || latest == null) return null;
+    return (release: release, latest: latest, newer: latest.isNewerThan(current));
   }
 
   static Future<_LatestRelease?> _fetchLatestRelease() async {
     try {
-      final res = await http
-          .get(
-            Uri.parse('https://api.github.com/repos/$_repo/releases/latest'),
-            headers: const {'Accept': 'application/vnd.github+json'},
+      final res = await Dio()
+          .get<Map<String, dynamic>>(
+            'https://api.github.com/repos/$_repo/releases/latest',
+            options: Options(
+              headers: const {'Accept': 'application/vnd.github+json'},
+            ),
           )
           .timeout(const Duration(seconds: 6));
-      if (res.statusCode != 200) return null;
-      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      final json = res.data;
+      if (json == null) return null;
       final tag = json['tag_name'] as String?;
       final htmlUrl = json['html_url'] as String?;
       final assets = (json['assets'] as List?) ?? const [];
@@ -421,9 +413,7 @@ class _Version {
   }
 
   bool isNewerThan(_Version other) {
-    final len = parts.length > other.parts.length
-        ? parts.length
-        : other.parts.length;
+    final len = math.max(parts.length, other.parts.length);
     for (var i = 0; i < len; i++) {
       final a = i < parts.length ? parts[i] : 0;
       final b = i < other.parts.length ? other.parts[i] : 0;

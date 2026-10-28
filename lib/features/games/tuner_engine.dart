@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_sound/flutter_sound.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../songs/chordpro/chordpro.dart';
+
 /// Chromatic tuner engine (Flutter port of the web lib/use-tuner.ts).
 ///
 /// flutter_sound gives us a PCM16 microphone stream; pitch detection is done
@@ -12,9 +14,6 @@ import 'package:permission_handler/permission_handler.dart';
 /// the web uses. The O(n²) correlation is throttled to ~10/sec so it doesn't
 /// jank the UI thread (a future optimisation could move it to an isolate).
 
-const List<String> _noteNames = [
-  'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
-];
 const int _frame = 2048;
 const double _rmsFloor = 0.01;
 
@@ -127,7 +126,7 @@ class TunerEngine {
       _lastMidi = midi;
     }
     onReading?.call(TunerReading(
-      _noteNames[((midi % 12) + 12) % 12],
+      sharpNotes[((midi % 12) + 12) % 12],
       (midi ~/ 12) - 1,
       _smoothCents.round(),
       (freq * 10).round() / 10,

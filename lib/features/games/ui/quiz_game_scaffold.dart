@@ -28,6 +28,8 @@ class QuizQuestion {
   final String Function(String value)? optionDisplay;
 }
 
+const _rounds = 10;
+
 /// Boilerplate scaffold for a 10-round multiple-choice game. Handles the
 /// score/progress header, option buttons, next/finish UI and restart so each
 /// game file can focus on generating its own questions.
@@ -36,13 +38,11 @@ class QuizGameScaffold extends StatefulWidget {
     super.key,
     required this.title,
     required this.newQuestion,
-    this.roundsPerGame = 10,
     this.finishedMessage,
   });
 
   final String title;
   final QuizQuestion Function() newQuestion;
-  final int roundsPerGame;
 
   /// Optional flavour text shown under the final score. Defaults to a generic
   /// well-done line.
@@ -65,7 +65,7 @@ class _QuizGameScaffoldState extends State<QuizGameScaffold> {
   }
 
   void _generate() {
-    _questions = List.generate(widget.roundsPerGame, (_) => widget.newQuestion());
+    _questions = List.generate(_rounds, (_) => widget.newQuestion());
   }
 
   void _restart() {
@@ -102,7 +102,7 @@ class _QuizGameScaffoldState extends State<QuizGameScaffold> {
     final isLast = _index == _questions.length - 1;
     final finished = _picked != null && isLast;
     final isCorrect = _picked != null && _picked == q.correctLabel;
-    final total = widget.roundsPerGame;
+    final total = _rounds;
 
     return Scaffold(
       backgroundColor: Colors.transparent,

@@ -10,7 +10,4 @@ class Env {
     'WEB_BASE_URL',
     defaultValue: 'https://worship-team-hub.vercel.app',
   );
-
-  static bool get isConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 }
