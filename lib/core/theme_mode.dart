@@ -15,13 +15,13 @@ final themeModeProvider =
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
-    final prefs = ref.watch(sharedPrefsProvider).valueOrNull;
+    final prefs = ref.watch(sharedPrefsProvider).value;
     return _decode(prefs?.getString(_kThemeModeKey));
   }
 
   Future<void> set(ThemeMode mode) async {
     state = mode;
-    final prefs = ref.read(sharedPrefsProvider).valueOrNull;
+    final prefs = ref.read(sharedPrefsProvider).value;
     await prefs?.setString(_kThemeModeKey, mode.name);
   }
 

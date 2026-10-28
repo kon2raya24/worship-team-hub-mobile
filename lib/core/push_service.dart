@@ -5,6 +5,11 @@ import 'supabase_client.dart';
 /// Registers this device's FCM token against the signed-in user so the
 /// `send-push` Edge Function can reach them. Idempotent — safe to call on
 /// every app launch; the device_tokens row is upserted by token.
+///
+/// Uses the deprecated getToken/onTokenRefresh on purpose: their replacement
+/// (register/onRegistered) yields a Firebase Installation ID, which the
+/// `send-push` Edge Function can't target yet. Migrate both together.
+// ignore_for_file: deprecated_member_use
 class PushService {
   static bool _refreshWired = false;
 

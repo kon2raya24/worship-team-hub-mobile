@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart' show StateProvider;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase_client.dart';
@@ -72,16 +73,16 @@ final activeEmailProvider = FutureProvider<String?>((ref) async {
 final currentProfileProvider = StreamProvider<ProfileRow?>((ref) async* {
   ref.watch(authStateProvider); // re-fire on sign-out
   ref.watch(offlineModeProvider); // re-fire on offline-mode toggle
-  String? id = supabase.auth.currentUser?.id;
-  if (id == null) {
-    final svc = ref.watch(biometricServiceProvider);
-    id = await svc?.readUserId();
-  }
+  // Watch everything before the first await (Riverpod 3 rejects ref.watch
+  // after an async gap).
+  final svc = ref.watch(biometricServiceProvider);
+  final db = ref.watch(appDbProvider);
+  final id = supabase.auth.currentUser?.id ?? await svc?.readUserId();
   if (id == null) {
     yield null;
     return;
   }
-  yield* ref.watch(appDbProvider).watchProfile(id);
+  yield* db.watchProfile(id);
 });
 
 /// Leader gate for add/edit UI. Derived from [currentProfileProvider] but

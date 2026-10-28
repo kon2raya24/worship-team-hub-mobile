@@ -16,7 +16,7 @@ class SetlistsListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final setlists = ref.watch(upcomingSetlistsStreamProvider);
-    final past = ref.watch(pastSetlistsStreamProvider).valueOrNull ??
+    final past = ref.watch(pastSetlistsStreamProvider).value ??
         const <SetlistRow>[];
     final isLeader = ref.watch(isLeaderProvider);
     return Scaffold(

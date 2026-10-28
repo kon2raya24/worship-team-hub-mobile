@@ -64,7 +64,7 @@ class ScheduleScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(10),
               // One extra item for leaders: the custom-date assigner.
               itemCount: dates.length + (isLeader ? 1 : 0),
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
                 if (i >= dates.length) return const _CustomDateCard();
                 return _ScheduleCard(

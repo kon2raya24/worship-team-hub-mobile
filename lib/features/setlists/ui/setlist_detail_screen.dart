@@ -72,7 +72,8 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
         .createShareLink(resourceType: 'setlist', resourceId: setlistId);
     if (!mounted) return;
     if (token != null) {
-      await Share.share('${Env.webBaseUrl}/share/$token');
+      await SharePlus.instance
+          .share(ShareParams(text: '${Env.webBaseUrl}/share/$token'));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not create share link.')),
@@ -103,7 +104,7 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final songsAsync = ref.watch(setlistSongsProvider(setlistId));
-    final setlist = ref.watch(setlistByIdProvider(setlistId)).valueOrNull;
+    final setlist = ref.watch(setlistByIdProvider(setlistId)).value;
     final isLeader = ref.watch(isLeaderProvider);
 
     return Scaffold(
@@ -175,7 +176,7 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                if (header != null) header,
+                ?header,
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 32),
@@ -218,7 +219,7 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (header != null) header,
+              ?header,
               const SizedBox(height: 16),
               ...list.asMap().entries.map(
                     (entry) => Padding(

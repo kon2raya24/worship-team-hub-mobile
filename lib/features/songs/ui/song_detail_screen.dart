@@ -55,7 +55,8 @@ class SongDetailScreen extends ConsumerWidget {
                           resourceType: 'song', resourceId: songId);
                   if (!context.mounted) return;
                   if (token != null) {
-                    await Share.share('${Env.webBaseUrl}/share/$token');
+                    await SharePlus.instance.share(
+                        ShareParams(text: '${Env.webBaseUrl}/share/$token'));
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

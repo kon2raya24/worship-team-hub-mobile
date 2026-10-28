@@ -358,7 +358,7 @@ class SyncService {
             if (artist != null && artist.isNotEmpty) 'artist': artist,
             if (originalKey != null && originalKey.isNotEmpty)
               'original_key': originalKey,
-            if (bpm != null) 'bpm': bpm,
+            'bpm': ?bpm,
             'tags': tags,
             'chordpro_body': chordproBody,
             if (referenceUrl != null && referenceUrl.isNotEmpty)
@@ -601,7 +601,7 @@ class SyncService {
         'Update profile',
         () => supabase.from('profiles').update({
               'display_name': displayName,
-              if (instruments != null) 'instruments': instruments,
+              'instruments': ?instruments,
             }).eq('id', user.id),
         _syncProfilesAndSchedule);
   }

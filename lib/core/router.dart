@@ -51,7 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _RouterRefresh();
   final authSub =
       supabase.auth.onAuthStateChange.listen((_) => refresh.bump());
-  ref.listen<bool>(effectiveSignedInProvider, (_, __) => refresh.bump());
+  ref.listen<bool>(effectiveSignedInProvider, (_, _) => refresh.bump());
   ref.onDispose(() {
     authSub.cancel();
     refresh.dispose();
@@ -77,13 +77,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       // Auth — outside the shell (no bottom nav).
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/signup', builder: (_, __) => const SignupScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, __) => const ForgotPasswordScreen(),
+        builder: (_, _) => const ForgotPasswordScreen(),
       ),
-      GoRoute(path: '/mfa', builder: (_, __) => const MfaChallengeScreen()),
+      GoRoute(path: '/mfa', builder: (_, _) => const MfaChallengeScreen()),
 
       // Everything else runs inside the bottom-nav shell. Each branch keeps
       // its own nav stack so e.g. opening a song detail then tapping the
@@ -94,7 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // 0 · Home
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+              GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
             ],
           ),
 
@@ -103,15 +103,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/songs',
-                builder: (_, __) => const SongsListScreen(),
+                builder: (_, _) => const SongsListScreen(),
                 routes: [
                   GoRoute(
                     path: 'new',
-                    builder: (_, __) => const SongComposeScreen(),
+                    builder: (_, _) => const SongComposeScreen(),
                   ),
                   GoRoute(
                     path: 'import',
-                    builder: (_, __) => const SongImportScreen(),
+                    builder: (_, _) => const SongImportScreen(),
                   ),
                   GoRoute(
                     path: ':id',
@@ -137,11 +137,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/setlists',
-                builder: (_, __) => const SetlistsListScreen(),
+                builder: (_, _) => const SetlistsListScreen(),
                 routes: [
                   GoRoute(
                     path: 'new',
-                    builder: (_, __) => const SetlistComposeScreen(),
+                    builder: (_, _) => const SetlistComposeScreen(),
                   ),
                   GoRoute(
                     path: ':id',
@@ -170,7 +170,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/schedule',
-                builder: (_, __) => const ScheduleScreen(),
+                builder: (_, _) => const ScheduleScreen(),
               ),
             ],
           ),
@@ -180,14 +180,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           //          selected while you're on any of them)
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/more', builder: (_, __) => const MoreScreen()),
+              GoRoute(path: '/more', builder: (_, _) => const MoreScreen()),
               GoRoute(
                 path: '/devotions',
-                builder: (_, __) => const DevotionsListScreen(),
+                builder: (_, _) => const DevotionsListScreen(),
                 routes: [
                   GoRoute(
                     path: 'new',
-                    builder: (_, __) => const DevotionComposeScreen(),
+                    builder: (_, _) => const DevotionComposeScreen(),
                   ),
                   GoRoute(
                     path: ':id',
@@ -198,76 +198,76 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/prayer',
-                builder: (_, __) => const PrayerScreen(),
+                builder: (_, _) => const PrayerScreen(),
               ),
               GoRoute(
                 path: '/announcements',
-                builder: (_, __) => const AnnouncementsScreen(),
+                builder: (_, _) => const AnnouncementsScreen(),
                 routes: [
                   GoRoute(
                     path: 'new',
-                    builder: (_, __) => const AnnouncementComposeScreen(),
+                    builder: (_, _) => const AnnouncementComposeScreen(),
                   ),
                 ],
               ),
               GoRoute(
                 path: '/games',
-                builder: (_, __) => const GamesIndexScreen(),
+                builder: (_, _) => const GamesIndexScreen(),
                 routes: [
                   GoRoute(
                     path: 'transpose',
-                    builder: (_, __) => const TransposeGameScreen(),
+                    builder: (_, _) => const TransposeGameScreen(),
                   ),
                   GoRoute(
                     path: 'keys',
-                    builder: (_, __) => const KeysGameScreen(),
+                    builder: (_, _) => const KeysGameScreen(),
                   ),
                   GoRoute(
                     path: 'bpm',
-                    builder: (_, __) => const BpmGameScreen(),
+                    builder: (_, _) => const BpmGameScreen(),
                   ),
                   GoRoute(
                     path: 'nashville',
-                    builder: (_, __) => const NashvilleGameScreen(),
+                    builder: (_, _) => const NashvilleGameScreen(),
                   ),
                   GoRoute(
                     path: 'capo',
-                    builder: (_, __) => const CapoGameScreen(),
+                    builder: (_, _) => const CapoGameScreen(),
                   ),
                   GoRoute(
                     path: 'intervals',
-                    builder: (_, __) => const IntervalsGameScreen(),
+                    builder: (_, _) => const IntervalsGameScreen(),
                   ),
                   GoRoute(
                     path: 'chord-tones',
-                    builder: (_, __) => const ChordTonesGameScreen(),
+                    builder: (_, _) => const ChordTonesGameScreen(),
                   ),
                   GoRoute(
                     path: 'relative',
-                    builder: (_, __) => const RelativeGameScreen(),
+                    builder: (_, _) => const RelativeGameScreen(),
                   ),
                   GoRoute(
                     path: 'fretboard',
-                    builder: (_, __) => const FretboardExplorerScreen(),
+                    builder: (_, _) => const FretboardExplorerScreen(),
                   ),
                   GoRoute(
                     path: 'metronome',
-                    builder: (_, __) => const MetronomeScreen(),
+                    builder: (_, _) => const MetronomeScreen(),
                   ),
                   GoRoute(
                     path: 'backing-track',
-                    builder: (_, __) => const BackingTrackScreen(),
+                    builder: (_, _) => const BackingTrackScreen(),
                   ),
                   GoRoute(
                     path: 'tuner',
-                    builder: (_, __) => const TunerScreen(),
+                    builder: (_, _) => const TunerScreen(),
                   ),
                 ],
               ),
-              GoRoute(path: '/team', builder: (_, __) => const TeamScreen()),
+              GoRoute(path: '/team', builder: (_, _) => const TeamScreen()),
               GoRoute(
                 path: '/settings',
-                builder: (_, __) => const SettingsScreen(),
+                builder: (_, _) => const SettingsScreen(),
               ),
             ],
           ),

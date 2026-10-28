@@ -578,7 +578,8 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
       final dir = await getTemporaryDirectory();
       final file = await File('${dir.path}/fretboard${dotsOnly ? '-dots' : ''}.png')
           .writeAsBytes(data.buffer.asUint8List());
-      await Share.shareXFiles([XFile(file.path, mimeType: 'image/png')]);
+      await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path, mimeType: 'image/png')]));
     } catch (_) {
       if (mounted) {
         messenger.showSnackBar(

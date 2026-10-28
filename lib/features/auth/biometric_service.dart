@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -11,7 +10,10 @@ const _kEmailKey = 'biometric_email';
 const _kPasswordKey = 'biometric_password';
 const _kUserIdKey = 'biometric_user_id';
 
-const _secureOpts = AndroidOptions(encryptedSharedPreferences: true);
+// flutter_secure_storage v10 migrates data written under the old
+// EncryptedSharedPreferences backend on first access. Stay on v10 for a
+// release before moving to v11, which can no longer read the old format.
+const _secureOpts = AndroidOptions();
 
 /// Wraps local_auth + secure-storage-backed credentials so the login screen
 /// can offer "Sign in with fingerprint" on subsequent launches.
@@ -31,7 +33,8 @@ class BiometricService {
       final supported = await _auth.isDeviceSupported();
       if (!supported) return false;
       return await _auth.canCheckBiometrics;
-    } on PlatformException catch (e, st) {
+    } catch (e, st) {
+      // PlatformException / LocalAuthException (local_auth 3) — unsupported.
       if (kDebugMode) debugPrint('canCheckBiometrics failed: $e\n$st');
       return false;
     }
@@ -62,16 +65,15 @@ class BiometricService {
         authMessages: const [
           AndroidAuthMessages(
             signInTitle: 'Unlock Worship Hub',
-            biometricHint: 'Verify it\'s you',
+            signInHint: 'Verify it\'s you',
             cancelButton: 'Use password',
           ),
         ],
-        options: const AuthenticationOptions(
-          stickyAuth: true,
-          biometricOnly: false,
-        ),
+        persistAcrossBackgrounding: true,
       );
-    } on PlatformException catch (e, st) {
+    } catch (e, st) {
+      // local_auth 3 throws LocalAuthException for cancel / lockout / no
+      // hardware; treat every failure as "not authenticated".
       if (kDebugMode) debugPrint('authenticate failed: $e\n$st');
       return false;
     }

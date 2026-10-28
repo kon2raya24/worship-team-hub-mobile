@@ -104,7 +104,7 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                   child: ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final s = filtered[i];
                       final selected = _selected?.id == s.id;

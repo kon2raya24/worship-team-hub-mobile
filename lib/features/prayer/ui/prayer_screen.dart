@@ -88,7 +88,7 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
                       : ListView.separated(
                           padding: const EdgeInsets.all(16),
                           itemCount: list.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 10),
                           itemBuilder: (_, i) => _Card(p: list[i]),
                         ),
