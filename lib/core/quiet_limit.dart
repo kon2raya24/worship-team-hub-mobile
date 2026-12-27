@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 /// Gives up on a connection that has gone silent. One reply that never comes
 /// (even to the login renewal) would hold up every later save until a restart.
@@ -7,7 +10,10 @@ class QuietLimitClient extends http.BaseClient {
   QuietLimitClient({this.limit = const Duration(seconds: 20)});
 
   final Duration limit;
-  final _inner = http.Client();
+  // Stops connecting before [limit] is up: otherwise a request the app gave up
+  // on is still sent once the signal returns, over whatever was saved since.
+  late final _inner =
+      IOClient(HttpClient()..connectionTimeout = limit * .75);
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {

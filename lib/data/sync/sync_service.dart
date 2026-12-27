@@ -882,7 +882,8 @@ class SyncService {
             'id, song_id, author_id, body, created_at, profiles(display_name)',
           )
           .eq('song_id', songId)
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .retry(count: 1); // loads once per visit, not in the 30 s sync
       final companions = (rows as List).map((r) {
         final m = r as Map<String, dynamic>;
         final author = m['profiles'] as Map<String, dynamic>?;
