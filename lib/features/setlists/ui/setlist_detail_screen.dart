@@ -205,7 +205,7 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
           if (isLeader) {
             // Long-press a row to drag it into a new position.
             return ReorderableListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               header: header == null
                   ? null
                   : Padding(

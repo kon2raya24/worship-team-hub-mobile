@@ -117,7 +117,7 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
                           ],
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                           itemCount: filtered.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 10),

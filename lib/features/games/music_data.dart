@@ -113,11 +113,9 @@ const _diatonicQuality = ['', 'm', 'm', '', '', 'm', 'dim'];
 const romanNumerals = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
 
 /// Diatonic chord at scale degree (0..6) of a major key. E.g. G + 4 → D.
-String diatonicChord(String key, int degree) {
-  final useFlats = keyUsesFlats(key);
-  final root = ChordPro.transposeChord(key, _majorScaleSemitones[degree], useFlats);
-  return '$root${_diatonicQuality[degree]}';
-}
+String diatonicChord(String key, int degree) =>
+    spellAbove(key, degree, _majorScaleSemitones[degree]) +
+    _diatonicQuality[degree];
 
 // ─── Relative major / minor ───────────────────────────────────────────────
 

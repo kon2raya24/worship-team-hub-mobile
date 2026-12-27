@@ -67,7 +67,7 @@ class SetlistsListScreen extends ConsumerWidget {
                     ],
                   )
                 : ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                     children: [
                       for (final s in list) ...[
                         _SetlistCard(setlist: s),

@@ -57,4 +57,31 @@ void main() {
     expect([for (final c in major) addNinth(c, 'C', _scale('major'))],
         [2, 4, null, 7, 9, 11, null]);
   });
+
+  test('quiz answers agree with the major scale', () {
+    const steps = [0, 2, 4, 5, 7, 9, 11];
+    const quality = ['', 'm', 'm', '', '', 'm', 'dim'];
+    keySignatures.forEach((key, sig) {
+      final scale = [for (var i = 0; i < 7; i++) spellAbove(key, i, steps[i])];
+      expect({...sig.sharps, ...sig.flats}, scale.where((n) => n.length > 1).toSet(),
+          reason: key);
+      expect([for (var i = 0; i < 7; i++) diatonicChord(key, i)],
+          [for (var i = 0; i < 7; i++) '${scale[i]}${quality[i]}']);
+      expect(relativeMinor(key), '${scale[5]}m');
+      expect(relativeMajor(relativeMinor(key)), key);
+    });
+    for (final p in progressions) {
+      expect(p.chords, [
+        for (final n in p.name.split(' ').first.split('-'))
+          diatonicChord('C', romanNumerals.indexOf(n))
+      ]);
+    }
+    for (final i in intervals) {
+      expect(
+          i.semitones,
+          i.short == 'P8'
+              ? 12
+              : steps[letterStepsOf(i.short)] - (i.short[0] == 'm' ? 1 : 0));
+    }
+  });
 }
