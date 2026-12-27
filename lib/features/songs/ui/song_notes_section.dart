@@ -47,7 +47,7 @@ class _SongNotesSectionState extends ConsumerState<SongNotesSection> {
     setState(() => _posting = false);
     if (ok) {
       _input.clear();
-      FocusScope.of(context).unfocus();
+      FocusManager.instance.primaryFocus?.unfocus();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not post — check your connection.')),
@@ -108,14 +108,19 @@ class _SongNotesSectionState extends ConsumerState<SongNotesSection> {
           Row(
             children: [
               Expanded(
-                child: TextField(
-                  controller: _input,
-                  minLines: 1,
-                  maxLines: 4,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Add a note for the team…',
-                    isDense: true,
+                // Its own node, or a screen reader reads the whole card as
+                // the text box.
+                child: Semantics(
+                  container: true,
+                  child: TextField(
+                    controller: _input,
+                    minLines: 1,
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText: 'Add a note for the team…',
+                      isDense: true,
+                    ),
                   ),
                 ),
               ),

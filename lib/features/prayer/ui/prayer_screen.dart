@@ -36,7 +36,7 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
     setState(() => _posting = false);
     if (ok) {
       _controller.clear();
-      FocusScope.of(context).unfocus();
+      FocusManager.instance.primaryFocus?.unfocus();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not post — check your connection.')),

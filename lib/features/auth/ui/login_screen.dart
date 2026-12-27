@@ -411,47 +411,49 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             // Tap target for the checkbox + label together.
-                            InkWell(
-                              onTap: _busy
-                                  ? null
-                                  : () => setState(
-                                        () => _rememberMe = !_rememberMe,
+                            MergeSemantics(
+                              child: InkWell(
+                                onTap: _busy
+                                    ? null
+                                    : () => setState(
+                                          () => _rememberMe = !_rememberMe,
+                                        ),
+                                borderRadius: BorderRadius.circular(6),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                    horizontal: 2,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: Checkbox(
+                                          value: _rememberMe,
+                                          onChanged: _busy
+                                              ? null
+                                              : (v) => setState(
+                                                  () => _rememberMe = v ?? false,
+                                                ),
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          visualDensity: VisualDensity.compact,
+                                          activeColor: cs.secondary,
+                                          checkColor: cs.onSecondary,
+                                        ),
                                       ),
-                              borderRadius: BorderRadius.circular(6),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                  horizontal: 2,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: Checkbox(
-                                        value: _rememberMe,
-                                        onChanged: _busy
-                                            ? null
-                                            : (v) => setState(
-                                                () => _rememberMe = v ?? false,
-                                              ),
-                                        materialTapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                        visualDensity: VisualDensity.compact,
-                                        activeColor: cs.secondary,
-                                        checkColor: cs.onSecondary,
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Remember me',
+                                        style: TextStyle(
+                                          color: cs.onSurfaceVariant,
+                                          fontSize: 12,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Remember me',
-                                      style: TextStyle(
-                                        color: cs.onSurfaceVariant,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

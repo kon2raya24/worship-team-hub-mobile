@@ -248,7 +248,7 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
         borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
             color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
             border: Border.all(color: cs.outlineVariant),

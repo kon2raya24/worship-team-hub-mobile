@@ -168,13 +168,15 @@ class _TunerScreenState extends State<TunerScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    _roundBtn(cs, isDark, Icons.remove, () => _setA4(_a4 - 1)),
+                    _roundBtn(cs, isDark, Icons.remove, 'Lower the reference pitch',
+                        () => _setA4(_a4 - 1)),
                     const SizedBox(width: 12),
                     Text('$_a4',
                         style: Sanctuary.display(fontSize: 22, color: cs.onSurface)),
                     Text(' Hz', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
                     const SizedBox(width: 12),
-                    _roundBtn(cs, isDark, Icons.add, () => _setA4(_a4 + 1)),
+                    _roundBtn(cs, isDark, Icons.add, 'Raise the reference pitch',
+                        () => _setA4(_a4 + 1)),
                     const Spacer(),
                     if (_a4 != 440)
                       TextButton(onPressed: () => _setA4(440), child: const Text('440')),
@@ -259,7 +261,8 @@ class _TunerScreenState extends State<TunerScreen> {
     );
   }
 
-  Widget _roundBtn(ColorScheme cs, bool isDark, IconData icon, VoidCallback onTap) {
+  Widget _roundBtn(ColorScheme cs, bool isDark, IconData icon, String label,
+      VoidCallback onTap) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -274,7 +277,7 @@ class _TunerScreenState extends State<TunerScreen> {
             border: Border.all(color: cs.outlineVariant),
             borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
           ),
-          child: Icon(icon, size: 18, color: cs.onSurface),
+          child: Icon(icon, size: 18, color: cs.onSurface, semanticLabel: label),
         ),
       ),
     );
