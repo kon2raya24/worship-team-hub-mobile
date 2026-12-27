@@ -134,6 +134,7 @@ class SyncService {
   /// resume, reconnect). Shown in the home screen's badge.
   final ValueNotifier<(SyncResult, DateTime)?> lastSync = ValueNotifier(null);
   static const _kQueue = 'pending_writes';
+  static const _kRefused = 'refused_song_edits';
   bool _syncing = false;
   Future<void> _pulls = Future.value();
 
@@ -369,8 +370,8 @@ class SyncService {
       }) ??
       false;
 
-  Future<List<PendingWrite>> _loadQueue() async {
-    final raw = (await SharedPreferences.getInstance()).getString(_kQueue);
+  Future<List<PendingWrite>> _loadQueue([String key = _kQueue]) async {
+    final raw = (await SharedPreferences.getInstance()).getString(key);
     if (raw == null) return [];
     return [
       for (final j in jsonDecode(raw) as List)
@@ -378,11 +379,29 @@ class SyncService {
     ];
   }
 
+  Future<void> _store(String key, List<PendingWrite> q) async =>
+      (await SharedPreferences.getInstance())
+          .setString(key, jsonEncode([for (final w in q) w.toJson()]));
+
   Future<void> _saveQueue(List<PendingWrite> q) async {
-    await (await SharedPreferences.getInstance())
-        .setString(_kQueue, jsonEncode([for (final w in q) w.toJson()]));
+    await _store(_kQueue, q);
     await _count(q);
   }
+
+  /// What the signed-in person typed in an offline edit of this song that the
+  /// server then refused, by column. The edit form offers it back.
+  Future<Map<String, dynamic>?> refusedSongEdit(String id) async =>
+      (await _mine(await _loadQueue(_kRefused)))
+          .where((w) => w.match['id'] == id)
+          .firstOrNull
+          ?.values;
+
+  /// Keeps [w] as that song's refused edit, or with null forgets it.
+  Future<void> _setRefused(Object id, PendingWrite? w) async => _store(_kRefused, [
+        for (final r in await _loadQueue(_kRefused))
+          if (r.match['id'] != id) r,
+        ?w,
+      ]);
 
   /// The signed-in person's part of [q]; someone else's waits for their login.
   Future<List<PendingWrite>> _mine(List<PendingWrite> q) async {
@@ -410,6 +429,7 @@ class SyncService {
         // signed out and be refused. They wait for the next sign-in.
         if (isRetryable(e) || e is AuthException || !_hasSession) break;
         if (kDebugMode) debugPrint('Dropped queued ${w.toJson()}: $e\n$st');
+        if (w.table == 'songs' && w.kind == 'update') await _setRefused(w.match['id']!, w);
         // Already there: an earlier try got through but its reply was lost.
         if (!(e is PostgrestException && e.code == '23505')) rejectedCount.value++;
       }
@@ -487,6 +507,10 @@ class SyncService {
         final q = await _loadQueue();
         final mine = await _mine(q);
         await _saveQueue([for (final w in q) if (!mine.contains(w)) w]);
+        final uid = await _userId();
+        await _store(_kRefused, [
+          for (final w in await _loadQueue(_kRefused)) if (w.owner != uid) w,
+        ]);
       });
 
   Future<String?> _userId() async =>
@@ -648,8 +672,11 @@ class SyncService {
     DateTime? editedFrom,
   }) async {
     final now = DateTime.now();
-    final from = editedFrom ?? (await _db.watchSong(id).first)?.updatedAt;
-    return _send(
+    final cached = (await _db.watchSong(id).first)?.updatedAt;
+    final from = editedFrom ?? cached;
+    // Already known to be out of date: say so now, while the form is open.
+    if (from != null && cached != null && !from.isAtSameMomentAs(cached)) return false;
+    final ok = await _send(
           'Update song',
           [
             PendingWrite.update('songs', {
@@ -680,6 +707,8 @@ class SyncService {
                   updatedAt: Value(now),
                 ),
               ));
+    if (ok) await _setRefused(id, null);
+    return ok;
   }
 
   Future<bool> deleteSong(String id) =>

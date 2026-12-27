@@ -27,6 +27,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
   bool _loaded = false;
   String? _error;
   DateTime? _editedFrom;
+  Map<String, dynamic>? _refused;
 
   bool get _isEdit => widget.songId != null;
 
@@ -42,6 +43,8 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
 
   Future<void> _hydrate() async {
     final s = await ref.read(appDbProvider).watchSong(widget.songId!).first;
+    final refused =
+        await ref.read(syncServiceProvider).refusedSongEdit(widget.songId!);
     if (!mounted) return;
     if (s == null) {
       setState(() {
@@ -52,6 +55,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
     }
     setState(() {
       _editedFrom = s.updatedAt;
+      _refused = refused;
       _title.text = s.title;
       _artist.text = s.artist ?? '';
       _key.text = s.originalKey ?? '';
@@ -62,6 +66,18 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
       _loaded = true;
     });
   }
+
+  void _useRefused() => setState(() {
+        final v = _refused!;
+        _title.text = v['title'] as String;
+        _artist.text = v['artist'] as String? ?? '';
+        _key.text = v['original_key'] as String? ?? '';
+        _bpm.text = v['bpm']?.toString() ?? '';
+        _tags.text = (v['tags'] as List).join(', ');
+        _chordpro.text = v['chordpro_body'] as String;
+        _refUrl.text = v['reference_url'] as String? ?? '';
+        _refused = null;
+      });
 
   @override
   void dispose() {
@@ -146,8 +162,9 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
         _busy = false;
         _error = now == null || now == _editedFrom
             ? 'Save failed. Check connection or leader role.'
-            : 'Someone else changed this song while you were editing. '
-                'Save again to replace their version, or go back to keep it.';
+            : 'This song was changed after you opened it, maybe by you on '
+                'another device. Save again to replace that version, or go '
+                'back to keep it.';
         _editedFrom = now;
       });
     }
@@ -183,6 +200,20 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_refused != null) ...[
+                    Text(
+                      "An edit you made offline wasn't saved, because the song "
+                      'had changed by then.',
+                      style: TextStyle(color: cs.error, fontSize: 13),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _useRefused,
+                        child: const Text('Put my text back'),
+                      ),
+                    ),
+                  ],
                   TextField(
                     controller: _title,
                     textCapitalization: TextCapitalization.words,

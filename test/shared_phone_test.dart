@@ -186,6 +186,18 @@ void main() {
       await sync.syncAll();
       expect(row['title'], 'Teammate');
       expect(sync.pendingCount.value, 0);
+
+      // What they typed is offered back, to them only, until a save goes through.
+      expect((await sync.refusedSongEdit('s'))!['title'], 'Second');
+      await signIn('b');
+      expect(await sync.refusedSongEdit('s'), isNull);
+      await signIn('a');
+      await db.replaceAll(db.songs, [
+        SongsCompanion.insert(id: 's', title: 'Teammate', updatedAt: DateTime.utc(2026, 6, 1, 9)),
+      ]);
+      expect(await sync.updateSong(id: 's', title: 'Second'), isTrue);
+      expect(row['title'], 'Second');
+      expect(await sync.refusedSongEdit('s'), isNull);
     });
 
     test('an edit begun before a teammate saved is held back, online or later', () async {
@@ -198,9 +210,8 @@ void main() {
       songs = server;
       expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: opened), isFalse);
       songs = offline;
-      expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: opened), isTrue);
+      expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: opened), isFalse);
       songs = server;
-      await sync.syncAll();
       expect(row['title'], 'Teammate');
       // Told about it, they choose to replace it.
       expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: theirs), isTrue);

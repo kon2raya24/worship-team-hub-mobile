@@ -70,7 +70,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       duration: Duration(seconds: 8),
       content: Text("A change you made offline couldn't be saved. Someone may "
-          'have changed or removed it since.'),
+          'have changed or removed it since. If it was a song, open Edit on it '
+          'to get your text back.'),
     ));
   }
 
