@@ -191,7 +191,11 @@ void main() {
       expect((await sync.refusedSongEdit('s'))!['title'], 'Second');
       await signIn('b');
       expect(await sync.refusedSongEdit('s'), isNull);
+      songs = (r) => http.Response('[{"id":"s"}]', 200, request: r);
+      expect(await sync.updateSong(id: 's', title: 'By B'), isTrue);
+      songs = server;
       await signIn('a');
+      expect((await sync.refusedSongEdit('s'))!['title'], 'Second');
       await db.replaceAll(db.songs, [
         SongsCompanion.insert(id: 's', title: 'Teammate', updatedAt: DateTime.utc(2026, 6, 1, 9)),
       ]);
@@ -216,6 +220,23 @@ void main() {
       // Told about it, they choose to replace it.
       expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: theirs), isTrue);
       expect(row['title'], 'Mine');
+    });
+
+    test('adding a song again after a lost reply makes one song', () async {
+      final posted = <String?, String>{};
+      var answers = false;
+      songs = (r) {
+        if (r.method != 'POST') return offline(r); // the re-pull
+        expect(r.headers['prefer'], contains('merge-duplicates'));
+        final v = jsonDecode(r.body) as Map<String, dynamic>;
+        posted[v['id'] as String?] = v['title'] as String;
+        return answers ? http.Response('', 201, request: r) : offline(r);
+      };
+      final id = SyncService.newId();
+      expect(await sync.createSong(id: id, title: 'New'), isNull);
+      answers = true;
+      expect(await sync.createSong(id: id, title: 'New song'), id);
+      expect(posted, {id: 'New song'});
     });
 
     test('an offline edit after a save whose re-pull failed is kept', () async {

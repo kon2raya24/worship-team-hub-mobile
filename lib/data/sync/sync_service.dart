@@ -356,6 +356,25 @@ class SyncService {
     }
   }
 
+  /// Adds a row and re-pulls its cache. Returns the row's id, null on failure.
+  /// [id] belongs to the open form: when the reply to a first try got lost,
+  /// pressing the button again updates that row instead of adding another.
+  Future<String?> _create(
+    String label,
+    String table,
+    String id,
+    Map<String, dynamic> Function(String uid) row,
+    Future<void> Function() resync,
+  ) async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return null;
+    return _guard(label, () async {
+      await supabase.from(table).upsert({'id': id, ...row(user.id)});
+      await _guard('$label re-pull', () => _serial(resync));
+      return id;
+    });
+  }
+
   /// A server write followed by a re-pull of the affected cache. False on any
   /// failure (including the re-pull).
   Future<bool> _write(
@@ -397,11 +416,14 @@ class SyncService {
           ?.values;
 
   /// Keeps [w] as that song's refused edit, or with null forgets it.
-  Future<void> _setRefused(Object id, PendingWrite? w) async => _store(_kRefused, [
-        for (final r in await _loadQueue(_kRefused))
-          if (r.match['id'] != id) r,
-        ?w,
-      ]);
+  Future<void> _setRefused(Object id, PendingWrite? w) async {
+    final uid = await _userId();
+    await _store(_kRefused, [
+      for (final r in await _loadQueue(_kRefused))
+        if (r.match['id'] != id || r.owner != uid) r,
+      ?w,
+    ]);
+  }
 
   /// The signed-in person's part of [q]; someone else's waits for their login.
   Future<List<PendingWrite>> _mine(List<PendingWrite> q) async {
@@ -518,7 +540,7 @@ class SyncService {
 
   /// Queued inserts carry their own id, so sending one twice can't post it
   /// twice, and it can be deleted again before it was ever sent.
-  static String _newId() => const Uuid().v4();
+  static String newId() => const Uuid().v4();
 
   Future<String?> _nameOf(String uid) async =>
       (await _db.watchProfile(uid).first)?.displayName;
@@ -539,7 +561,7 @@ class SyncService {
   Future<bool> postPrayerRequest(String body) async {
     final uid = await _userId();
     if (uid == null) return false;
-    final id = _newId();
+    final id = newId();
     return _send(
         'Post prayer',
         [
@@ -561,26 +583,17 @@ class SyncService {
   /// Leader-only — insert a new announcement and re-sync the feed.
   /// Returns the new row id on success, null on failure.
   Future<String?> postAnnouncement({
+    required String id,
     required String title,
     required String body,
     bool pinned = false,
-  }) async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return null;
-    return _guard<String?>('Post announcement', () async {
-      final inserted = await supabase
-          .from('announcements')
-          .insert({
-            'author_id': user.id,
-            'title': title,
-            'body': body,
-            'pinned': pinned,
-          })
-          .select('id')
-          .single();
-      await _serial(_syncAnnouncements);
-      return inserted['id'] as String?;
-    });
+  }) {
+    return _create('Post announcement', 'announcements', id, (uid) => {
+      'author_id': uid,
+      'title': title,
+      'body': body,
+      'pinned': pinned,
+    }, _syncAnnouncements);
   }
 
   /// Toggle pin on an announcement. Leader-only via RLS.
@@ -598,27 +611,18 @@ class SyncService {
 
   // ── Devotions (leader writes) ──────────────────────────────────────
   Future<String?> postDevotion({
+    required String id,
     required String title,
     required String body,
     String? scriptureRef,
-  }) async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return null;
-    return _guard<String?>('Post devotion', () async {
-      final row = await supabase
-          .from('devotions')
-          .insert({
-            'author_id': user.id,
-            'title': title,
-            'body': body,
-            if (scriptureRef != null && scriptureRef.isNotEmpty)
-              'scripture_ref': scriptureRef,
-          })
-          .select('id')
-          .single();
-      await _serial(_syncDevotions);
-      return row['id'] as String?;
-    });
+  }) {
+    return _create('Post devotion', 'devotions', id, (uid) => {
+      'author_id': uid,
+      'title': title,
+      'body': body,
+      if (scriptureRef != null && scriptureRef.isNotEmpty)
+        'scripture_ref': scriptureRef,
+    }, _syncDevotions);
   }
 
   Future<bool> deleteDevotion(String id) => _send('Delete devotion',
@@ -626,6 +630,7 @@ class SyncService {
 
   // ── Songs (leader writes) ──────────────────────────────────────────
   Future<String?> createSong({
+    required String id,
     required String title,
     String? artist,
     String? originalKey,
@@ -633,29 +638,19 @@ class SyncService {
     List<String> tags = const [],
     String chordproBody = '',
     String? referenceUrl,
-  }) async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return null;
-    return _guard<String?>('Create song', () async {
-      final row = await supabase
-          .from('songs')
-          .insert({
-            'created_by': user.id,
-            'title': title,
-            if (artist != null && artist.isNotEmpty) 'artist': artist,
-            if (originalKey != null && originalKey.isNotEmpty)
-              'original_key': originalKey,
-            'bpm': ?bpm,
-            'tags': tags,
-            'chordpro_body': chordproBody,
-            if (referenceUrl != null && referenceUrl.isNotEmpty)
-              'reference_url': referenceUrl,
-          })
-          .select('id')
-          .single();
-      await _serial(_syncSongs);
-      return row['id'] as String?;
-    });
+  }) {
+    return _create('Create song', 'songs', id, (uid) => {
+      'created_by': uid,
+      'title': title,
+      if (artist != null && artist.isNotEmpty) 'artist': artist,
+      if (originalKey != null && originalKey.isNotEmpty)
+        'original_key': originalKey,
+      'bpm': ?bpm,
+      'tags': tags,
+      'chordpro_body': chordproBody,
+      if (referenceUrl != null && referenceUrl.isNotEmpty)
+        'reference_url': referenceUrl,
+    }, _syncSongs);
   }
 
   /// [editedFrom] is the `updatedAt` of the version on screen when editing
@@ -716,26 +711,17 @@ class SyncService {
 
   // ── Setlists (leader writes) ───────────────────────────────────────
   Future<String?> createSetlist({
+    required String id,
     required DateTime serviceDate,
     String? theme,
     String? notes,
-  }) async {
-    final user = supabase.auth.currentUser;
-    if (user == null) return null;
-    return _guard<String?>('Create setlist', () async {
-      final row = await supabase
-          .from('setlists')
-          .insert({
-            'service_date': ymd(serviceDate),
-            if (theme != null && theme.isNotEmpty) 'theme': theme,
-            if (notes != null && notes.isNotEmpty) 'notes': notes,
-            'leader_id': user.id,
-          })
-          .select('id')
-          .single();
-      await _serial(_syncSetlistsAndJoins);
-      return row['id'] as String?;
-    });
+  }) {
+    return _create('Create setlist', 'setlists', id, (uid) => {
+      'service_date': ymd(serviceDate),
+      if (theme != null && theme.isNotEmpty) 'theme': theme,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      'leader_id': uid,
+    }, _syncSetlistsAndJoins);
   }
 
   Future<bool> deleteSetlist(String id) => _send('Delete setlist',
@@ -857,7 +843,7 @@ class SyncService {
     required String userId,
     required String role,
   }) {
-    final id = _newId();
+    final id = newId();
     return _send(
           'Assign schedule',
           [
@@ -917,7 +903,7 @@ class SyncService {
   Future<bool> postSongNote(String songId, String body) async {
     final uid = await _userId();
     if (uid == null) return false;
-    final id = _newId();
+    final id = newId();
     return _send(
         'Post song note',
         [

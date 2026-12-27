@@ -16,6 +16,7 @@ class SongComposeScreen extends ConsumerStatefulWidget {
 }
 
 class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
+  final _newId = SyncService.newId();
   final _title = TextEditingController();
   final _artist = TextEditingController();
   final _key = TextEditingController();
@@ -132,6 +133,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
       );
     } else {
       newId = await svc.createSong(
+        id: _newId,
         title: args['title'] as String,
         artist: args['artist'] as String?,
         originalKey: args['originalKey'] as String?,

@@ -31,6 +31,8 @@ Future<void> main() async {
     url: Env.supabaseUrl,
     publishableKey: Env.supabaseAnonKey,
     debug: false,
+    // Without a limit, one reply that never comes holds up every later save.
+    postgrestOptions: const PostgrestClientOptions(requestTimeout: Duration(seconds: 20)),
   );
 
   // Warm up the low-latency audio engine (metronome + backing track) at launch

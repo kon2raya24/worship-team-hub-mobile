@@ -15,6 +15,7 @@ class DevotionComposeScreen extends ConsumerStatefulWidget {
 
 class _DevotionComposeScreenState
     extends ConsumerState<DevotionComposeScreen> {
+  final _newId = SyncService.newId();
   final _title = TextEditingController();
   final _scripture = TextEditingController();
   final _body = TextEditingController();
@@ -41,6 +42,7 @@ class _DevotionComposeScreenState
       _error = null;
     });
     final id = await ref.read(syncServiceProvider).postDevotion(
+        id: _newId,
           title: title,
           body: body,
           scriptureRef: _scripture.text.trim(),

@@ -18,6 +18,7 @@ class SetlistComposeScreen extends ConsumerStatefulWidget {
 }
 
 class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
+  final _newId = SyncService.newId();
   final _theme = TextEditingController();
   final _notes = TextEditingController();
   DateTime _date = _nextSunday();
@@ -98,6 +99,7 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
       return;
     }
     final id = await svc.createSetlist(
+        id: _newId,
       serviceDate: _date,
       theme: _theme.text.trim(),
       notes: _notes.text.trim(),

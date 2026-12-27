@@ -15,6 +15,7 @@ class AnnouncementComposeScreen extends ConsumerStatefulWidget {
 
 class _AnnouncementComposeScreenState
     extends ConsumerState<AnnouncementComposeScreen> {
+  final _newId = SyncService.newId();
   final _title = TextEditingController();
   final _body = TextEditingController();
   bool _pinned = false;
@@ -40,6 +41,7 @@ class _AnnouncementComposeScreenState
       _error = null;
     });
     final id = await ref.read(syncServiceProvider).postAnnouncement(
+        id: _newId,
           title: title,
           body: body,
           pinned: _pinned,
