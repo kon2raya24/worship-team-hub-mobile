@@ -80,6 +80,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, size: 20),
+          tooltip: 'Back',
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/login'),
         ),

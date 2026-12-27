@@ -170,4 +170,12 @@ void main() {
     expect(ChordPro.chartKey(null, '{key: G}\n[G]la'), 'G');
     expect(ChordPro.chartKey('D', '{key: G}\n[G]la'), 'D');
   });
+
+  test('sections keep their own label and drop blank lines at the edges', () {
+    final song = ChordPro.parse(
+      '{title: T}\n\n{start_of_verse: Verse 2}\n\n[G]one\n\ntwo\n\n{end_of_verse}\n\n{soc}\nla\n{eoc}\n',
+    );
+    expect(song.sections.map((s) => s.label), ['Verse 2', 'Chorus']);
+    expect(song.sections.map((s) => s.lines.length), [3, 1]);
+  });
 }

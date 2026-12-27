@@ -20,6 +20,7 @@ class GamesIndexScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, size: 20),
+          tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
         title: const Text('Games'),

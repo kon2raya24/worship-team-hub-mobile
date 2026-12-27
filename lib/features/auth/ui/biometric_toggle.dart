@@ -206,6 +206,7 @@ class _PasswordConfirmDialogState extends State<_PasswordConfirmDialog> {
                   _obscure ? Icons.visibility_off : Icons.visibility,
                   size: 18,
                 ),
+                tooltip: _obscure ? 'Show password' : 'Hide password',
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
             ),

@@ -37,6 +37,7 @@ class SongDetailScreen extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, size: 20),
+          tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go('/songs'),
         ),
         title: const Text('Chord chart'),
@@ -450,9 +451,15 @@ class _Controls extends StatelessWidget {
               else
                 const Spacer(),
               const SizedBox(width: 8),
-              _IconBtn(icon: Icons.remove, onTap: onTransposeDown),
+              _IconBtn(
+                  icon: Icons.remove,
+                  label: 'Transpose down',
+                  onTap: onTransposeDown),
               const SizedBox(width: 4),
-              _IconBtn(icon: Icons.add, onTap: onTransposeUp),
+              _IconBtn(
+                  icon: Icons.add,
+                  label: 'Transpose up',
+                  onTap: onTransposeUp),
             ],
           ),
           const SizedBox(height: 8),
@@ -464,16 +471,25 @@ class _Controls extends StatelessWidget {
                 accent: cs.secondary,
               ),
               const SizedBox(width: 4),
-              _IconBtn(icon: Icons.remove, onTap: onCapoDown),
+              _IconBtn(
+                  icon: Icons.remove, label: 'Capo down', onTap: onCapoDown),
               const SizedBox(width: 4),
-              _IconBtn(icon: Icons.add, onTap: onCapoUp),
+              _IconBtn(
+                  icon: Icons.add, label: 'Capo up', onTap: onCapoUp),
               const Spacer(),
-              _IconBtn(icon: Icons.text_decrease, onTap: onFontDown),
+              _IconBtn(
+                  icon: Icons.text_decrease,
+                  label: 'Smaller text',
+                  onTap: onFontDown),
               const SizedBox(width: 4),
-              _IconBtn(icon: Icons.text_increase, onTap: onFontUp),
+              _IconBtn(
+                  icon: Icons.text_increase,
+                  label: 'Larger text',
+                  onTap: onFontUp),
               const SizedBox(width: 8),
               _IconBtn(
                 icon: autoScrolling ? Icons.pause : Icons.play_arrow,
+                label: autoScrolling ? 'Stop auto-scroll' : 'Auto-scroll',
                 onTap: onToggleAutoScroll,
                 highlighted: autoScrolling,
               ),
@@ -572,7 +588,11 @@ class _SpeedBar extends StatelessWidget {
               ),
             ),
           ),
-          _IconBtn(icon: Icons.stop, onTap: onStop, highlighted: true),
+          _IconBtn(
+              icon: Icons.stop,
+              label: 'Stop auto-scroll',
+              onTap: onStop,
+              highlighted: true),
         ],
       ),
     );
@@ -621,10 +641,12 @@ class _Pill extends StatelessWidget {
 class _IconBtn extends StatelessWidget {
   const _IconBtn({
     required this.icon,
+    required this.label,
     required this.onTap,
     this.highlighted = false,
   });
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
   final bool highlighted;
 
@@ -639,8 +661,8 @@ class _IconBtn extends StatelessWidget {
         borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
         onTap: onTap,
         child: Container(
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: accent?.withValues(alpha: 0.15) ??
@@ -650,7 +672,8 @@ class _IconBtn extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
           ),
-          child: Icon(icon, size: 16, color: accent ?? cs.onSurface),
+          child: Icon(icon,
+              size: 18, semanticLabel: label, color: accent ?? cs.onSurface),
         ),
       ),
     );

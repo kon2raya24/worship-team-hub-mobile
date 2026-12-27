@@ -54,6 +54,7 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, size: 20),
+          tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
         title: const Text('Prayer requests'),
@@ -128,6 +129,7 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
                                   strokeWidth: 2, color: cs.secondary),
                             )
                           : Icon(Icons.send, color: cs.secondary),
+                      tooltip: 'Share request',
                       onPressed: _posting ? null : _submit,
                     ),
                   ],

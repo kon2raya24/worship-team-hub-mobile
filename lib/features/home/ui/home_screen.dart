@@ -111,7 +111,7 @@ class HomeScreen extends ConsumerWidget {
             _DashboardStats(),
             const SizedBox(height: 16),
 
-            // ─── 2 feature cards: Next Sunday + Latest Devotion ──────
+            // ─── 2 feature cards: Next service + Latest Devotion ──────
             const _DashboardFeatures(),
             const SizedBox(height: 16),
 
@@ -577,7 +577,7 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// Two stacked feature cards: Next Sunday + Latest Devotion. Each shows a
+/// Two stacked feature cards: Next service + Latest Devotion. Each shows a
 /// short headline and a CTA — falls back to a "Create one" prompt when
 /// the data is empty.
 class _DashboardFeatures extends ConsumerWidget {
@@ -593,7 +593,7 @@ class _DashboardFeatures extends ConsumerWidget {
       children: [
         _FeatureCard(
           icon: Icons.calendar_today_outlined,
-          eyebrow: 'NEXT SUNDAY',
+          eyebrow: 'NEXT SERVICE',
           title: nextSetlist == null
               ? 'No setlist yet'
               : DateFormat('EEEE, MMM d').format(nextSetlist.serviceDate),

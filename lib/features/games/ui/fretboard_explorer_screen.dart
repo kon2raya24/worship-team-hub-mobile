@@ -87,6 +87,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, size: 20),
+          tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go('/games'),
         ),
         title: const Text('Fretboard'),
@@ -749,6 +750,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.chevron_left, size: 20),
+            tooltip: 'Previous position',
             onPressed: () =>
                 setState(() => _posIndex = (idx - 1 + count) % count),
           ),
@@ -758,6 +760,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.chevron_right, size: 20),
+            tooltip: 'Next position',
             onPressed: () => setState(() => _posIndex = (idx + 1) % count),
           ),
         ],

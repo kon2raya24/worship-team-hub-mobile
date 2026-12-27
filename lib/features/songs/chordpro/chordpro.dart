@@ -75,6 +75,13 @@ class ChordPro {
     var currentLines = <ChordLine>[];
 
     void flush() {
+      // Blank lines at a section's edges only pad the gap between sections.
+      while (currentLines.isNotEmpty && currentLines.first.isBlank) {
+        currentLines.removeAt(0);
+      }
+      while (currentLines.isNotEmpty && currentLines.last.isBlank) {
+        currentLines.removeLast();
+      }
       if (currentLines.isNotEmpty || currentLabel != null) {
         sections.add(Section(label: currentLabel, lines: currentLines));
         currentLabel = null;
@@ -95,8 +102,10 @@ class ChordPro {
         }
         if (name.startsWith('start_of_') || _shortStarts.containsKey(name)) {
           flush();
-          currentLabel = _shortStarts[name] ??
-              _humanizeSection(name.substring('start_of_'.length));
+          currentLabel = value.isNotEmpty
+              ? value
+              : _shortStarts[name] ??
+                  _humanizeSection(name.substring('start_of_'.length));
           continue;
         }
         if (name.startsWith('end_of_') || _shortEnds.contains(name)) {

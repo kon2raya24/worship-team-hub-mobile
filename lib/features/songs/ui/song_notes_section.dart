@@ -129,6 +129,7 @@ class _SongNotesSectionState extends ConsumerState<SongNotesSection> {
                       )
                     : Icon(Icons.send,
                         size: 18, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
+                tooltip: 'Add note',
                 onPressed: _posting ? null : _submit,
               ),
             ],
