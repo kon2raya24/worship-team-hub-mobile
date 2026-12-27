@@ -77,6 +77,14 @@ Release builds are signed with the key named in `android/key.properties`
 Without that file they fall back to the debug key. Phones refuse an update
 signed with a different key, so every public release must use the original one.
 
+### Publishing an update
+
+1. Raise both numbers of `version` in `pubspec.yaml` (`0.2.5+24` → `0.2.6+25`).
+2. Build the release APK with the original key (above).
+3. On GitHub, create a release tagged with that version (`v0.2.6`) and attach
+   the `.apk`. The app compares that tag with its own version: if they don't
+   match, people are never told, or are told again and again.
+
 ## Tests
 
 ```bash
