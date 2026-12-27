@@ -26,6 +26,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
   bool _busy = false;
   bool _loaded = false;
   String? _error;
+  DateTime? _editedFrom;
 
   bool get _isEdit => widget.songId != null;
 
@@ -50,6 +51,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
       return;
     }
     setState(() {
+      _editedFrom = s.updatedAt;
       _title.text = s.title;
       _artist.text = s.artist ?? '';
       _key.text = s.originalKey ?? '';
@@ -103,6 +105,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
     if (_isEdit) {
       ok = await svc.updateSong(
         id: widget.songId!,
+        editedFrom: _editedFrom,
         title: args['title'] as String,
         artist: args['artist'] as String?,
         originalKey: args['originalKey'] as String?,
@@ -135,9 +138,17 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
         context.go('/songs/${newId!}');
       }
     } else {
+      final now = _isEdit
+          ? (await ref.read(appDbProvider).watchSong(widget.songId!).first)?.updatedAt
+          : null;
+      if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Save failed. Check connection or leader role.';
+        _error = now == null || now == _editedFrom
+            ? 'Save failed. Check connection or leader role.'
+            : 'Someone else changed this song while you were editing. '
+                'Save again to replace their version, or go back to keep it.';
+        _editedFrom = now;
       });
     }
   }

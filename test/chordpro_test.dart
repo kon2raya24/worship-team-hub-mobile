@@ -187,6 +187,14 @@ void main() {
     expect(ChordPro.chartKey('G', top), 'A');
     expect(ChordPro.chartKey(null, top), 'A');
     expect(ChordPro.chartKey('D', top), 'D'); // stored by hand: taken as is
+    // A key change later on doesn't move where the song starts.
+    const change = '{key: G}\n[G]a [C]b\n{key: A}\n[A]c [D]d';
+    expect(ChordPro.chartKey('G', change), 'G');
+    expect(ChordPro.chartKey(null, change), 'G');
+    expect(ChordPro.parse(change).key, 'G');
+    expect(ChordPro.chartKey('G', '{transpose: 2}\n{key: G}\n[G]a'), 'A');
+    expect(ChordPro.chartKey('G', '{key: G}\n# slow\n{transpose: +2}\n[G]a'), 'A');
+    expect(ChordPro.chartKey('G', '{key: G}\n{transpose: 2}\n{transpose: 3}\n[G]a'), 'Bb');
     final up = ChordPro.transpose(ChordPro.parse(top), 1, fallbackKey: 'G');
     expect((drawn(up), up.key), ('Bb Eb', 'Bb'));
   });

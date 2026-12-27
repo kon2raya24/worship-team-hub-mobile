@@ -64,7 +64,7 @@ class PendingWrite {
   /// Who made it. Phones get shared: it must only be sent under their login.
   String? owner;
 
-  /// For a queued edit: only apply it if the row's `updated_at` is still in
+  /// For a song edit: only apply it if the row's `updated_at` is still in
   /// the second before this (the version it was made on), so it can't undo a
   /// change someone made in the meantime.
   String? rowBefore;
@@ -78,7 +78,7 @@ class PendingWrite {
         'row_before': rowBefore,
       };
 
-  Future<void> run({bool queued = false}) async {
+  Future<void> run() async {
     final t = supabase.from(table);
     var q = switch (kind) {
       'insert' => t.insert(values!),
@@ -88,7 +88,7 @@ class PendingWrite {
     for (final e in match.entries) {
       q = q.eq(e.key, e.value);
     }
-    final guarded = queued && rowBefore != null;
+    final guarded = rowBefore != null;
     if (guarded) {
       final from = DateTime.parse(rowBefore!).subtract(const Duration(seconds: 1));
       q = q.gte('updated_at', from.toIso8601String()).lt('updated_at', rowBefore!);
@@ -404,7 +404,7 @@ class SyncService {
     if (q.isEmpty || !_hasSession) return;
     for (final w in await _mine(q)) {
       try {
-        await w.run(queued: true);
+        await w.run();
       } catch (e, st) {
         // A login ended on the server surfaces here; the rest would go out
         // signed out and be refused. They wait for the next sign-in.
@@ -634,6 +634,8 @@ class SyncService {
     });
   }
 
+  /// [editedFrom] is the `updatedAt` of the version on screen when editing
+  /// began. False if someone else has saved the song since.
   Future<bool> updateSong({
     required String id,
     required String title,
@@ -643,9 +645,10 @@ class SyncService {
     List<String> tags = const [],
     String chordproBody = '',
     String? referenceUrl,
+    DateTime? editedFrom,
   }) async {
     final now = DateTime.now();
-    final shown = (await _db.watchSong(id).first)?.updatedAt;
+    final from = editedFrom ?? (await _db.watchSong(id).first)?.updatedAt;
     return _send(
           'Update song',
           [
@@ -661,7 +664,7 @@ class SyncService {
             }, {'id': id})
               // The cache keeps whole seconds.
               ..rowBefore =
-                  shown?.add(const Duration(seconds: 1)).toUtc().toIso8601String(),
+                  from?.add(const Duration(seconds: 1)).toUtc().toIso8601String(),
           ],
           _syncSongs,
           applyLocally: () =>

@@ -188,6 +188,25 @@ void main() {
       expect(sync.pendingCount.value, 0);
     });
 
+    test('an edit begun before a teammate saved is held back, online or later', () async {
+      final opened = DateTime.utc(2026, 5, 1, 9);
+      final theirs = DateTime.utc(2026, 6, 1, 9);
+      row = {...row, 'title': 'Teammate', 'updated_at': theirs.toIso8601String()};
+      await db.replaceAll(db.songs, [
+        SongsCompanion.insert(id: 's', title: 'Teammate', updatedAt: theirs), // synced meanwhile
+      ]);
+      songs = server;
+      expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: opened), isFalse);
+      songs = offline;
+      expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: opened), isTrue);
+      songs = server;
+      await sync.syncAll();
+      expect(row['title'], 'Teammate');
+      // Told about it, they choose to replace it.
+      expect(await sync.updateSong(id: 's', title: 'Mine', editedFrom: theirs), isTrue);
+      expect(row['title'], 'Mine');
+    });
+
     test('an offline edit after a save whose re-pull failed is kept', () async {
       songs = server;
       await sync.updateSong(id: 's', title: 'Online');

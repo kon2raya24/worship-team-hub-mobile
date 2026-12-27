@@ -73,8 +73,9 @@ class ChordPro {
     final sections = <Section>[];
     String? currentLabel;
     var currentLines = <ChordLine>[];
+    final key = _keyDirective.firstMatch(input)?.group(1);
     var moved = 0; // by the last {transpose: N}, for the lines after it
-    String? headKey; // {key} as written, when a {transpose} at the top moved it
+    int? movedAtStart; // the same, at the first chord
 
     void flush() {
       // Blank lines at a section's edges only pad the gap between sections.
@@ -116,13 +117,6 @@ class ChordPro {
         }
         if (name == 'transpose') {
           moved = int.tryParse(value) ?? 0;
-          final key = directives['key'];
-          final hasChords = sections.isNotEmpty || currentLines.any((l) => !l.isBlank);
-          if (key != null && !hasChords) {
-            final to = transposeChord(key, moved, false);
-            directives['key'] = transposeChord(key, moved, keyPrefersFlats(to) ?? false);
-            headKey = key;
-          }
           continue;
         }
         // Metadata directive — record and don't render as a line.
@@ -131,9 +125,9 @@ class ChordPro {
       }
 
       final parsed = _parseLine(line);
+      if (parsed.segments.any((s) => s.chord != null)) movedAtStart ??= moved;
       if (moved != 0) {
-        final key = transposeChord(headKey ?? directives['key'] ?? '', moved, false);
-        final flats = keyPrefersFlats(key) ?? false;
+        final flats = keyPrefersFlats(transposeChord(key ?? '', moved, false)) ?? false;
         for (final s in parsed.segments) {
           s.chord = s.chord == null ? null : transposeChord(s.chord!, moved, flats);
         }
@@ -141,6 +135,13 @@ class ChordPro {
       currentLines.add(parsed);
     }
     flush();
+    // The key the song starts in, whatever it changes to later.
+    if (key != null) {
+      final n = movedAtStart ?? 0;
+      final to = transposeChord(key, n, false);
+      directives['key'] =
+          n == 0 ? key : transposeChord(key, n, keyPrefersFlats(to) ?? false);
+    }
 
     if (sections.isEmpty) {
       sections.add(Section(lines: const []));
