@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
+import '../data/db/app_db.dart' show startOfToday;
 import '../data/sync/connectivity.dart';
 import '../data/sync/providers.dart';
 import '../data/sync/sync_service.dart';
@@ -40,6 +41,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   static const _pollInterval = Duration(seconds: 30);
 
   Timer? _pollTimer;
+  DateTime _day = startOfToday();
 
   @override
   void initState() {
@@ -93,6 +95,13 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
   void _syncIfOnline() {
     if (!mounted) return;
+    // These queries fix "today" when they start; restart them on a new day.
+    if (_day != startOfToday()) {
+      _day = startOfToday();
+      ref.invalidate(upcomingSetlistsStreamProvider);
+      ref.invalidate(pastSetlistsStreamProvider);
+      ref.invalidate(upcomingScheduleStreamProvider);
+    }
     // Only skip when we positively know we're offline; if connectivity is
     // still unknown, attempt the sync and let the network call fail fast.
     final conn = ref.read(connectivityProvider).value;

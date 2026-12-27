@@ -155,21 +155,20 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
                   value: _bpm.toDouble(),
                   onChanged: (v) => _setBpm(v.round()),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
                     _stepBtn(cs, isDark, '−5', () => _setBpm(_bpm - 5)),
-                    const SizedBox(width: 6),
                     _stepBtn(cs, isDark, '−1', () => _setBpm(_bpm - 1)),
-                    const SizedBox(width: 10),
                     FilledButton.icon(
                       onPressed: _toggle,
                       icon: Icon(_running ? Icons.stop : Icons.play_arrow, size: 18),
                       label: Text(_running ? 'Stop' : 'Start'),
                     ),
-                    const SizedBox(width: 10),
                     _stepBtn(cs, isDark, '+1', () => _setBpm(_bpm + 1)),
-                    const SizedBox(width: 6),
                     _stepBtn(cs, isDark, '+5', () => _setBpm(_bpm + 5)),
                   ],
                 ),

@@ -37,6 +37,13 @@ class _TunerScreenState extends State<TunerScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tabs keep their screens mounted; tickers go off when another one shows.
+    if (!TickerMode.valuesOf(context).enabled && _listening) _toggle();
+  }
+
+  @override
   void dispose() {
     _engine.dispose();
     super.dispose();

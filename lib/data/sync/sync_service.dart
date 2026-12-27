@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../core/supabase_client.dart';
 import '../../features/auth/auth_errors.dart';
@@ -24,6 +25,15 @@ final syncServiceProvider = Provider<SyncService>((ref) {
         ref.read(biometricServiceProvider)?.readUserId(),
   );
 });
+
+/// Whether a failed write should be retried later rather than given up on: the
+/// connection dropped, the server is briefly down or rate limiting (429, 5xx,
+/// PostgREST/Postgres connection errors), or the session needs a refresh.
+bool isRetryable(Object e) =>
+    isNetworkError(e) ||
+    (e is PostgrestException &&
+        RegExp(r'^(429|5\d\d|PGRST00\d|PGRST30[13]|08\w{3}|53\w{3}|57P\w\d)$')
+            .hasMatch(e.code ?? ''));
 
 /// One single-table write, storable as JSON so it can wait in the offline
 /// queue and be replayed later.
@@ -99,6 +109,8 @@ class SyncService {
     _syncing = true;
     try {
       await _serial(_flushQueue);
+      // Pulling now would overwrite the local copy of edits not sent yet.
+      if ((await _loadQueue()).isNotEmpty) return SyncResult.failed;
       await _serial(() => Future.wait([
             _syncSongs(),
             _syncSetlistsAndJoins(),
@@ -320,8 +332,8 @@ class SyncService {
     pendingCount.value = q.length;
   }
 
-  /// Sends queued writes in order. Stops at the first network failure (the
-  /// rest stay queued); a write the server rejects (RLS, row since deleted)
+  /// Sends queued writes in order. Stops at the first temporary failure
+  /// (the rest stay queued); a write the server rejects (RLS, row since deleted)
   /// is dropped so it can't block the queue forever.
   Future<void> _flushQueue() async {
     final q = await _loadQueue();
@@ -330,7 +342,7 @@ class SyncService {
       try {
         await q.first.run();
       } catch (e, st) {
-        if (isNetworkError(e)) break;
+        if (isRetryable(e)) break;
         // ponytail: rejected offline writes are only logged. Surface them to
         // the user if teams report "my offline edit vanished".
         if (kDebugMode) debugPrint('Dropped queued ${q.first.toJson()}: $e\n$st');
@@ -343,12 +355,14 @@ class SyncService {
   /// Sends [writes] in order, then re-pulls the affected cache. Offline (no
   /// session, or a network failure part-way) the remaining writes are queued
   /// for the next sync and this still returns true — the change is saved.
-  /// False only when the server rejects the write.
+  /// False only when the server rejects the write. [applyLocally] mirrors a
+  /// queued write into the cache, for screens that build the next edit from it.
   Future<bool> _send(
     String label,
     List<PendingWrite> writes,
-    Future<void> Function() resync,
-  ) async {
+    Future<void> Function() resync, {
+    Future<void> Function()? applyLocally,
+  }) async {
     var i = 0;
     if (_hasSession) {
       await _serial(_flushQueue); // keep queued writes ahead of this one
@@ -372,7 +386,10 @@ class SyncService {
       }
     }
     final rest = writes.sublist(i);
-    await _serial(() async => _saveQueue([...await _loadQueue(), ...rest]));
+    await _serial(() async {
+      await _saveQueue([...await _loadQueue(), ...rest]);
+      await applyLocally?.call();
+    });
     return true;
   }
 
@@ -526,7 +543,19 @@ class SyncService {
               'updated_at': DateTime.now().toUtc().toIso8601String(),
             }, {'id': id}),
           ],
-          _syncSongs);
+          _syncSongs,
+          applyLocally: () =>
+              (_db.update(_db.songs)..where((t) => t.id.equals(id))).write(
+                SongsCompanion(
+                  title: Value(title),
+                  artist: Value(artist),
+                  originalKey: Value(originalKey),
+                  bpm: Value(bpm),
+                  tagsCsv: Value(tags.join(',')),
+                  chordproBody: Value(chordproBody),
+                  referenceUrl: Value(referenceUrl),
+                ),
+              ));
 
   Future<bool> deleteSong(String id) =>
       _send('Delete song', [PendingWrite.delete('songs', {'id': id})], _syncSongs);
@@ -608,7 +637,15 @@ class SyncService {
               'notes': (notes != null && notes.isNotEmpty) ? notes : null,
             }, {'id': id}),
           ],
-          _syncSetlistsAndJoins);
+          _syncSetlistsAndJoins,
+          applyLocally: () =>
+              (_db.update(_db.setlists)..where((t) => t.id.equals(id))).write(
+                SetlistsCompanion(
+                  serviceDate: Value(serviceDate),
+                  theme: Value(theme),
+                  notes: Value(notes),
+                ),
+              ));
 
   /// Rewrite the `position` column for every song in a setlist to match the
   /// given order. Mirrors the web drag-to-reorder. Leader-only via RLS.
@@ -626,7 +663,17 @@ class SyncService {
               PendingWrite.update('setlist_songs', {'position': i},
                   {'setlist_id': setlistId, 'song_id': orderedSongIds[i]}),
           ],
-          _syncSetlistsAndJoins);
+          _syncSetlistsAndJoins,
+          applyLocally: () => _db.batch((b) {
+                for (final (i, songId) in orderedSongIds.indexed) {
+                  b.update(
+                    _db.setlistSongs,
+                    SetlistSongsCompanion(position: Value(i)),
+                    where: (t) =>
+                        t.setlistId.equals(setlistId) & t.songId.equals(songId),
+                  );
+                }
+              }));
 
   /// Leader-only — create a public share link for a song or setlist and return
   /// its token (the DB generates it). Mirrors the web createShareLink.

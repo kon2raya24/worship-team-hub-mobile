@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/ui/login_screen.dart';
 import '../features/auth/ui/signup_screen.dart';
-import '../features/auth/ui/forgot_password_screen.dart';
 import '../features/auth/ui/mfa_challenge_screen.dart';
 import '../features/home/ui/home_screen.dart';
 import '../features/more/ui/more_screen.dart';
@@ -64,7 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final signedIn = ref.read(effectiveSignedInProvider);
       final loc = state.matchedLocation;
-      const unauthOk = {'/login', '/signup', '/forgot-password'};
+      const unauthOk = {'/login', '/signup'};
 
       if (!signedIn) {
         return unauthOk.contains(loc) ? null : '/login';
@@ -80,10 +79,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Auth — outside the shell (no bottom nav).
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
-      GoRoute(
-        path: '/forgot-password',
-        builder: (_, _) => const ForgotPasswordScreen(),
-      ),
       GoRoute(path: '/mfa', builder: (_, _) => const MfaChallengeScreen()),
       // Full-screen, outside the shell — no bottom nav while performing.
       GoRoute(

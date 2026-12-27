@@ -51,4 +51,10 @@ void main() {
     expect(hm.map((c) => c.quality), contains('aug'));
     expect(buildDiatonicChords('C', _scale('major-pentatonic')), isEmpty);
   });
+
+  test('add9 only where the 9th is a whole step above the root', () {
+    final major = buildDiatonicChords('C', _scale('major'));
+    expect([for (final c in major) addNinth(c, 'C', _scale('major'))],
+        [2, 4, null, 7, 9, 11, null]);
+  });
 }

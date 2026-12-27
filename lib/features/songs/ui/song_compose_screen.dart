@@ -189,7 +189,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
                       Expanded(
                         child: TextField(
                           controller: _key,
-                          textCapitalization: TextCapitalization.characters,
+                          textCapitalization: TextCapitalization.words,
                           decoration: const InputDecoration(
                               hintText: 'Original key (G)'),
                         ),

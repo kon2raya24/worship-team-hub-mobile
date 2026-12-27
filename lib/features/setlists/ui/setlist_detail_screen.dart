@@ -25,6 +25,8 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
   // Local working copy of the song order so drag-reorder shows instantly;
   // re-seeded from synced data whenever the song membership changes.
   List<SetlistSongWithSong>? _ordered;
+  List<SetlistSongWithSong>? _seed; // the synced list [_ordered] was copied from
+  bool _savingOrder = false;
 
   String get setlistId => widget.setlistId;
 
@@ -87,12 +89,19 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
     final list = List.of(_ordered ?? const <SetlistSongWithSong>[]);
     final moved = list.removeAt(oldIndex);
     list.insert(newIndex, moved);
-    setState(() => _ordered = list);
+    setState(() {
+      _ordered = list;
+      _savingOrder = true;
+    });
     final ok = await ref.read(syncServiceProvider).reorderSetlistSongs(
           setlistId,
           list.map((e) => e.join.songId).toList(),
         );
     if (!mounted) return;
+    setState(() {
+      _savingOrder = false;
+      if (!ok) _ordered = null; // back to the synced order
+    });
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not save the new order.')),
@@ -161,16 +170,12 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
           ),
         ),
         data: (items) {
-          // Re-seed the local order when membership changes (song added or
-          // removed) or on first load. Drag-reorders mutate the copy in place.
-          final cur = _ordered;
-          final sameMembership = cur != null &&
-              cur.length == items.length &&
-              cur.every(
-                (o) => items.any((i) => i.join.songId == o.join.songId),
-              );
-          if (!sameMembership) {
+          // Follow every synced change, except while our own drag is still
+          // being saved row by row.
+          if (_ordered == null ||
+              (!_savingOrder && !identical(items, _seed))) {
             _ordered = List.of(items);
+            _seed = items;
           }
           final list = _ordered!;
 

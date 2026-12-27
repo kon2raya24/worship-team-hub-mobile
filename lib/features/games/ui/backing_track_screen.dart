@@ -152,22 +152,21 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
   }
 
   /// Triad pcs extended by the chord color: diatonic 7th, or an add9 ("lush")
-  /// worship voicing. Dim/aug chords stay plain triads in lush mode.
+  /// worship voicing. Chords without a usable 9th stay plain triads.
   List<int> _coloredPcs(DiatonicChord c) {
     final pcs = List<int>.of(c.pcs);
-    final rootPc = pitchClass(_root) ?? 0;
-    final deg = _scale.intervals;
     if (_color == 'sevenths') {
-      pcs.add((rootPc + deg[(c.degree + 5) % 7]) % 12);
-    } else if (_color == 'lush' && (c.quality == 'maj' || c.quality == 'min')) {
-      pcs.add((rootPc + deg[c.degree % 7]) % 12);
+      final rootPc = pitchClass(_root) ?? 0;
+      pcs.add((rootPc + _scale.intervals[(c.degree + 5) % 7]) % 12);
+    } else if (_color == 'lush') {
+      pcs.addAll([?addNinth(c, _root, _scale)]);
     }
     return pcs;
   }
 
   String _colorName(DiatonicChord c) => _color == 'sevenths'
       ? c.seventh
-      : (_color == 'lush' && (c.quality == 'maj' || c.quality == 'min'))
+      : (_color == 'lush' && addNinth(c, _root, _scale) != null)
           ? '${c.name}add9'
           : c.name;
 
@@ -327,18 +326,17 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   value: _bpm.toDouble(),
                   onChanged: (v) => setState(() => _bpm = v.round()),
                 ),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text('METER', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
-                    const SizedBox(width: 12),
                     _chip(cs, isDark, '4/4', _meter == '4/4', () => _chooseMeter('4/4')),
-                    const SizedBox(width: 6),
                     _chip(cs, isDark, '6/8', _meter == '6/8', () => _chooseMeter('6/8')),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 4),
                     Text('BARS', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
-                    const SizedBox(width: 12),
                     _chip(cs, isDark, '1', _bars == 1, () => setState(() => _bars = 1)),
-                    const SizedBox(width: 6),
                     _chip(cs, isDark, '2', _bars == 2, () => setState(() => _bars = 2)),
                   ],
                 ),
@@ -504,7 +502,6 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
         child: Container(
           constraints: const BoxConstraints(minWidth: 40),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active
                 ? cs.primary.withValues(alpha: 0.15)
@@ -513,18 +510,23 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                 color: active ? cs.primary.withValues(alpha: 0.5) : cs.outlineVariant),
             borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
           ),
-          child: mono
-              ? Text(label,
-                  style: Sanctuary.mono(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: active ? cs.primary : cs.onSurface,
-                      letterSpacing: 0))
-              : Text(label,
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: active ? cs.primary : cs.onSurfaceVariant)),
+          // widthFactor keeps the chip as wide as its label inside a Wrap.
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: mono
+                ? Text(label,
+                    style: Sanctuary.mono(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: active ? cs.primary : cs.onSurface,
+                        letterSpacing: 0))
+                : Text(label,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: active ? cs.primary : cs.onSurfaceVariant)),
+          ),
         ),
       ),
     );

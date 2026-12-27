@@ -158,8 +158,8 @@ class SongDetailScreen extends ConsumerWidget {
             artist: s.artist,
             originalKey: s.originalKey,
             chordproBody: s.chordproBody,
-            initialTranspose:
-                ChordPro.semitonesBetween(s.originalKey, targetKey),
+            initialTranspose: ChordPro.semitonesBetween(
+                ChordPro.chartKey(s.originalKey, s.chordproBody), targetKey),
             keyFromSetlist: targetKey != null,
           );
         },

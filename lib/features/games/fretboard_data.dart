@@ -380,6 +380,15 @@ String _seventhSuffix(String quality, int gap) {
   return gap == 11 ? 'maj7♯5' : '7♯5'; // aug
 }
 
+/// The 9th that turns a diatonic triad into its "add9", or null when there isn't
+/// a usable one: a scale tone a half-step above the root (iii and vii in major)
+/// clashes, and dim/aug chords stay plain.
+int? addNinth(DiatonicChord chord, String root, ScaleDef scale) {
+  if (chord.quality != 'maj' && chord.quality != 'min') return null;
+  final ninth = ((pitchClass(root) ?? 0) + scale.intervals[chord.degree % 7]) % 12;
+  return (ninth - chord.pcs[0]) % 12 == 2 ? ninth : null;
+}
+
 /// Diatonic triads (+7th names) for a 7-note scale. Empty for other scales.
 List<DiatonicChord> buildDiatonicChords(String root, ScaleDef scale) {
   if (scale.intervals.length != 7) return [];

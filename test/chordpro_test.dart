@@ -154,4 +154,20 @@ void main() {
       expect(convertChordOverLyrics('G   D\n\nAmazing'), '[G] [D]\n\nAmazing');
     });
   });
+
+  test('section headers in brackets are not transposed', () {
+    for (final h in ['Chorus', 'Bridge', 'Ending', 'Break', 'Double Chorus']) {
+      expect(ChordPro.transposeChord(h, 2, false), h);
+    }
+    expect([
+      for (final c in ['A7(b9)', 'Bm7b5', 'Cmaj7#11', 'Gsus4', 'C2', 'Dm7/G', 'G major'])
+        ChordPro.transposeChord(c, 2, false),
+    ], ['B7(b9)', 'C#m7b5', 'Dmaj7#11', 'Asus4', 'D2', 'Em7/A', 'A major']);
+  });
+
+  test('chartKey falls back to the key written in the chart', () {
+    expect(ChordPro.chartKey('', '{key: G}\n[G]la'), 'G');
+    expect(ChordPro.chartKey(null, '{key: G}\n[G]la'), 'G');
+    expect(ChordPro.chartKey('D', '{key: G}\n[G]la'), 'D');
+  });
 }

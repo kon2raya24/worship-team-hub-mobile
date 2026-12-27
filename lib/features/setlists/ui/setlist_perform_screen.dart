@@ -119,7 +119,9 @@ class _Chart extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final song = item.song;
-    final shift = ChordPro.semitonesBetween(song.originalKey, item.join.playedInKey);
+    final shift = ChordPro.semitonesBetween(
+        ChordPro.chartKey(song.originalKey, song.chordproBody),
+        item.join.playedInKey);
     final parsed = ChordPro.transpose(ChordPro.parse(song.chordproBody), shift,
         fallbackKey: song.originalKey);
     final key = parsed.key ?? song.originalKey;

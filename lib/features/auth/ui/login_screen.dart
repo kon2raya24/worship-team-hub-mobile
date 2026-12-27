@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/env.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/theme.dart';
 import '../../../data/sync/connectivity.dart';
@@ -454,7 +456,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             TextButton(
                               onPressed: _busy
                                   ? null
-                                  : () => context.push('/forgot-password'),
+                                  : () => launchUrl(
+                                        // The emailed link only works in the
+                                        // browser that asked for it.
+                                        Uri.parse(
+                                            '${Env.webBaseUrl}/forgot-password'),
+                                        mode: LaunchMode.externalApplication,
+                                      ),
                               style: TextButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 4,

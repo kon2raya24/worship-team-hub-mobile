@@ -47,7 +47,6 @@ class ScheduleScreen extends ConsumerWidget {
               style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         data: (rows) {
-          final dates = _nextFourSundays();
           final byDate = <DateTime, List<UpcomingAssignment>>{};
           for (final r in rows) {
             final d = DateTime(
@@ -57,6 +56,8 @@ class ScheduleScreen extends ConsumerWidget {
             );
             byDate.putIfAbsent(d, () => []).add(r);
           }
+          final sundays = nextFourSundays(DateTime.now());
+          final dates = scheduleDates(sundays, byDate.keys);
           return RefreshIndicator(
             color: Sanctuary.auroraCyan,
             onRefresh: () => ref.read(syncServiceProvider).syncAll(),
@@ -70,7 +71,7 @@ class ScheduleScreen extends ConsumerWidget {
                 return _ScheduleCard(
                   date: dates[i],
                   assignments: byDate[dates[i]] ?? [],
-                  isFirst: i == 0,
+                  isFirst: dates[i] == sundays.first,
                   isLeader: isLeader,
                 );
               },
@@ -80,19 +81,26 @@ class ScheduleScreen extends ConsumerWidget {
       ),
     );
   }
-
-  List<DateTime> _nextFourSundays() {
-    final now = DateTime.now();
-    final dow = now.weekday;
-    final daysToSunday = dow == 7 ? 0 : 7 - dow;
-    // Calendar-day arithmetic, not Duration adds, so a DST change can't shift
-    // a Sunday to 23:00 Saturday.
-    return [
-      for (var i = 0; i < 4; i++)
-        DateTime(now.year, now.month, now.day + daysToSunday + 7 * i),
-    ];
-  }
 }
+
+List<DateTime> nextFourSundays(DateTime now) {
+  final dow = now.weekday;
+  final daysToSunday = dow == 7 ? 0 : 7 - dow;
+  // Calendar-day arithmetic, not Duration adds, so a DST change can't shift
+  // a Sunday to 23:00 Saturday.
+  return [
+    for (var i = 0; i < 4; i++)
+      DateTime(now.year, now.month, now.day + daysToSunday + 7 * i),
+  ];
+}
+
+/// The dates to show: the coming Sundays plus any other day someone is
+/// assigned to (midweek or far-out services made with "Custom date").
+List<DateTime> scheduleDates(
+  List<DateTime> sundays,
+  Iterable<DateTime> assigned,
+) =>
+    {...sundays, ...assigned}.toList()..sort();
 
 class _ScheduleCard extends ConsumerStatefulWidget {
   const _ScheduleCard({

@@ -236,6 +236,13 @@ class ChordPro {
     'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'A#m',
   };
 
+  /// What may follow a chord's root. Rules out section headers written in
+  /// brackets, like [Chorus] or [Bridge], which also start with A–G.
+  static final _chordSuffix = RegExp(
+    r'^(?:major|minor|maj|min|ma|mi|dim|aug|sus|add|omit|no|alt|dom|[m°øΔ+\-#b♭♯()\d\s,.*|~])*$',
+    caseSensitive: false,
+  );
+
   /// Transpose a single chord token (e.g. "G", "Am", "F#m7", "G/B").
   /// Returns the original string unchanged if the token isn't a recognizable
   /// chord (e.g. "N.C.", "Repeat", lowercase notes, etc.).
@@ -250,6 +257,7 @@ class ChordPro {
     final parsed = _parseRoot(chord);
     if (parsed == null) return chord;
     final (rootIdx, suffix) = parsed;
+    if (!_chordSuffix.hasMatch(suffix)) return chord;
     final newIdx = ((rootIdx + semitones) % 12 + 12) % 12;
     final newRoot = useFlats ? flatNotes[newIdx] : sharpNotes[newIdx];
     return '$newRoot$suffix';
@@ -278,6 +286,10 @@ class ChordPro {
     if (idx == null) return null;
     return (idx, chord.substring(i));
   }
+
+  /// The key a chart is written in: the song's own field, or the chart's {key}.
+  static String? chartKey(String? originalKey, String body) =>
+      (originalKey ?? '').isNotEmpty ? originalKey : parse(body).key;
 
   /// Semitone delta from [fromKey] to [toKey] (e.g. G → A = +2).
   /// Picks the closest direction (wraps -5..+6). Returns 0 if either key

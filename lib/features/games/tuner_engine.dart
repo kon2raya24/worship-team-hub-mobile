@@ -10,12 +10,13 @@ import '../songs/chordpro/chordpro.dart';
 /// Chromatic tuner engine (Flutter port of the web lib/use-tuner.ts).
 ///
 /// flutter_sound gives us a PCM16 microphone stream; pitch detection is done
-/// here in Dart with the same autocorrelation (ACF2+ + parabolic interpolation)
+/// here in Dart with the same normalised autocorrelation (McLeod pitch method)
 /// the web uses. The O(n²) correlation is throttled to ~10/sec so it doesn't
 /// jank the UI thread (a future optimisation could move it to an isolate).
 
-const int _frame = 2048;
+const int _frame = 4096; // long enough to hold two periods of a low bass string
 const double _rmsFloor = 0.01;
+const double _clarityFloor = 0.5; // how periodic (0..1) a sound must be to count as a note
 
 class TunerReading {
   final String note;
@@ -117,8 +118,8 @@ class TunerEngine {
       return;
     }
     _lastProcessMs = now;
-    final frame = _buf.sublist(_buf.length - _frame);
-    _emit(_autoCorrelate(frame, _sampleRate.toDouble()));
+    final frame = Float64List.fromList(_buf.sublist(_buf.length - _frame));
+    _emit(detectPitch(frame, _sampleRate.toDouble()));
   }
 
   void _emit(double freq) {
@@ -149,77 +150,49 @@ class TunerEngine {
   }
 
   double _log2(double x) => math.log(x) / math.ln2;
+}
 
-  /// Returns the detected fundamental in Hz, or -1 when there's no clear pitch.
-  double _autoCorrelate(List<double> buf, double sampleRate) {
-    final size = buf.length;
-    var rms = 0.0;
-    for (var i = 0; i < size; i++) {
-      rms += buf[i] * buf[i];
-    }
-    rms = math.sqrt(rms / size);
-    if (rms < _rmsFloor) {
-      return -1;
-    }
-
-    var r1 = 0;
-    var r2 = size - 1;
-    const thres = 0.2;
-    for (var i = 0; i < size ~/ 2; i++) {
-      if (buf[i].abs() < thres) {
-        r1 = i;
-        break;
-      }
-    }
-    for (var i = 1; i < size ~/ 2; i++) {
-      if (buf[size - i].abs() < thres) {
-        r2 = size - i;
-        break;
-      }
-    }
-
-    final trimmed = buf.sublist(r1, r2);
-    final n = trimmed.length;
-    if (n < 2) {
-      return -1;
-    }
-
-    final c = List<double>.filled(n, 0);
-    for (var i = 0; i < n; i++) {
-      var sum = 0.0;
-      for (var j = 0; j < n - i; j++) {
-        sum += trimmed[j] * trimmed[j + i];
-      }
-      c[i] = sum;
-    }
-
-    var d = 0;
-    while (d < n - 1 && c[d] > c[d + 1]) {
-      d++;
-    }
-    var maxval = -1.0;
-    var maxpos = -1;
-    for (var i = d; i < n; i++) {
-      if (c[i] > maxval) {
-        maxval = c[i];
-        maxpos = i;
-      }
-    }
-    if (maxpos <= 0) {
-      return -1;
-    }
-
-    var t0 = maxpos.toDouble();
-    if (maxpos > 0 && maxpos < n - 1) {
-      final x1 = c[maxpos - 1];
-      final x2 = c[maxpos];
-      final x3 = c[maxpos + 1];
-      final a = (x1 + x3 - 2 * x2) / 2;
-      final b = (x3 - x1) / 2;
-      if (a != 0) {
-        t0 = maxpos - b / (2 * a);
-      }
-    }
-    return t0 > 0 ? sampleRate / t0 : -1;
+/// Returns the detected fundamental in Hz, or -1 when there's no clear pitch.
+double detectPitch(Float64List buf, double sampleRate) {
+  final n = buf.length;
+  var energy = 0.0;
+  for (final v in buf) {
+    energy += v * v;
   }
+  if (math.sqrt(energy / n) < _rmsFloor) return -1;
+
+  // Correlation at each lag, normalised by the energy of the overlapping
+  // parts. Without that the shrinking overlap drags peaks early and low
+  // strings read sharp.
+  final maxLag = n ~/ 2;
+  final c = Float64List(maxLag);
+  var m = 2 * energy;
+  for (var lag = 0; lag < maxLag; lag++) {
+    var sum = 0.0;
+    for (var i = 0; i < n - lag; i++) {
+      sum += buf[i] * buf[i + lag];
+    }
+    c[lag] = m > 0 ? 2 * sum / m : 0;
+    m -= buf[lag] * buf[lag] + buf[n - 1 - lag] * buf[n - 1 - lag];
+  }
+
+  // Skip the zero-lag hump, then take the first peak close to the highest one:
+  // later peaks are multiples of the period (an octave or more too low).
+  var start = 0;
+  while (start < maxLag && c[start] > 0) {
+    start++;
+  }
+  var best = 0.0;
+  for (var i = start; i < maxLag; i++) {
+    best = math.max(best, c[i]);
+  }
+  if (best < _clarityFloor) return -1;
+  for (var i = start + 1; i < maxLag - 1; i++) {
+    if (c[i] < best * 0.9 || c[i] < c[i - 1] || c[i] < c[i + 1]) continue;
+    // Parabolic interpolation around the peak for sub-sample accuracy.
+    final a = (c[i - 1] + c[i + 1] - 2 * c[i]) / 2;
+    final b = (c[i + 1] - c[i - 1]) / 2;
+    return sampleRate / (a == 0 ? i : i - b / (2 * a));
+  }
+  return -1;
 }

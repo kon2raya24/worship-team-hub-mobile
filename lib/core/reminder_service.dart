@@ -32,6 +32,12 @@ List<Reminder> reminderPlan(
 class ReminderService {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  static Future<void> _last = Future.value();
+
+  /// One rebuild at a time: a sync emits the old schedule and then the new one,
+  /// and overlapping rebuilds could leave a removed service's reminder behind.
+  static Future<void> _serial(Future<void> Function() op) =>
+      _last = _last.then((_) => op());
 
   static Future<void> _init() async {
     if (_ready) return;
@@ -48,7 +54,10 @@ class ReminderService {
   }
 
   /// Replaces all pending reminders with [reminderPlan] for [userId].
-  static Future<void> sync(List<UpcomingAssignment> assignments, String userId) async {
+  static Future<void> sync(List<UpcomingAssignment> assignments, String userId) =>
+      _serial(() => _sync(assignments, userId));
+
+  static Future<void> _sync(List<UpcomingAssignment> assignments, String userId) async {
     try {
       await _init();
       await _plugin.cancelAllPendingNotifications();
@@ -78,10 +87,10 @@ class ReminderService {
   }
 
   /// On sign-out — the next user must not get this user's reminders.
-  static Future<void> clear() async {
-    try {
-      await _init();
-      await _plugin.cancelAllPendingNotifications();
-    } catch (_) {}
-  }
+  static Future<void> clear() => _serial(() async {
+        try {
+          await _init();
+          await _plugin.cancelAllPendingNotifications();
+        } catch (_) {}
+      });
 }

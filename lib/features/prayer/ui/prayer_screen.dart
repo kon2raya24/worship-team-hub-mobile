@@ -160,13 +160,20 @@ class _Card extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Text(author,
-                  style: Sanctuary.display(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
-              const SizedBox(width: 8),
-              Text(DateFormat.MMMd().add_jm().format(p.createdAt),
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
-              const Spacer(),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(author,
+                        style: Sanctuary.display(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(DateFormat.MMMd().add_jm().format(p.createdAt),
+                        style: TextStyle(
+                            color: cs.onSurfaceVariant, fontSize: 11)),
+                  ],
+                ),
+              ),
               if (p.isAnswered)
                 Container(
                   padding: const EdgeInsets.symmetric(

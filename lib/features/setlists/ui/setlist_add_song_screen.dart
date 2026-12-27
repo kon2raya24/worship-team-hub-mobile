@@ -194,8 +194,7 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                           Expanded(
                             child: TextField(
                               controller: _key,
-                              textCapitalization:
-                                  TextCapitalization.characters,
+                              textCapitalization: TextCapitalization.words,
                               decoration: const InputDecoration(
                                 hintText: 'Play in key (e.g. G)',
                               ),

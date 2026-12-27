@@ -254,10 +254,13 @@ class _SignOutDialogState extends ConsumerState<_SignOutDialog> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final unsent = ref.read(syncServiceProvider).pendingCount.value;
     return AlertDialog(
       backgroundColor: cs.surfaceContainer,
       title: const Text('Sign out?'),
-      content: const Text(
+      content: Text(
+        '${unsent > 0 ? '$unsent unsent change${unsent == 1 ? '' : 's'} will '
+            'be lost unless you reconnect first. ' : ''}'
         'You\'ll be returned to the login screen. Your offline cache and '
         'fingerprint enrolment stay on this device.',
       ),
@@ -433,13 +436,16 @@ class _DashboardStats extends ConsumerWidget {
         ? 'Not assigned'
         : DateFormat('EEEE, MMM d').format(myNext.assignment.serviceDate);
 
-    return GridView.count(
+    return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 2.4,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        // Padding plus three lines of text, however large the text is set.
+        mainAxisExtent: 34 + MediaQuery.textScalerOf(context).scale(52),
+      ),
       children: [
         _StatCard(
           label: 'Song library',
@@ -802,13 +808,15 @@ class _PracticeSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          GridView.count(
+          GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 4,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: 0.95,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              mainAxisExtent: 58 + MediaQuery.textScalerOf(context).scale(14),
+            ),
             children: _games
                 .map((g) => _PracticeTile(
                       title: g.$1,
