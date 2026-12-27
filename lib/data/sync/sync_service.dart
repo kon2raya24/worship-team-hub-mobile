@@ -4,7 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, PostgrestException;
 import 'package:uuid/uuid.dart';
 
 import '../../core/supabase_client.dart';
@@ -53,6 +53,7 @@ class PendingWrite {
         kind = j['kind'] as String,
         values = j['values'] as Map<String, dynamic>?,
         owner = j['owner'] as String?,
+        rowBefore = j['row_before'] as String?,
         match = (j['match'] as Map<String, dynamic>).cast<String, Object>();
 
   final String table;
@@ -63,10 +64,20 @@ class PendingWrite {
   /// Who made it. Phones get shared: it must only be sent under their login.
   String? owner;
 
-  Map<String, dynamic> toJson() =>
-      {'table': table, 'kind': kind, 'values': values, 'match': match, 'owner': owner};
+  /// For a queued edit: only apply it if the row's `updated_at` is still
+  /// before this, so it can't undo a change someone made in the meantime.
+  String? rowBefore;
 
-  Future<void> run() async {
+  Map<String, dynamic> toJson() => {
+        'table': table,
+        'kind': kind,
+        'values': values,
+        'match': match,
+        'owner': owner,
+        'row_before': rowBefore,
+      };
+
+  Future<void> run({bool queued = false}) async {
     final t = supabase.from(table);
     var q = switch (kind) {
       'insert' => t.insert(values!),
@@ -76,6 +87,7 @@ class PendingWrite {
     for (final e in match.entries) {
       q = q.eq(e.key, e.value);
     }
+    if (queued && rowBefore != null) q = q.lt('updated_at', rowBefore!);
     if (kind == 'update' && match.containsKey('id')) {
       // An update that finds no row (deleted, or not allowed) isn't an error
       // to the server, but the edit is lost all the same.
@@ -378,9 +390,11 @@ class SyncService {
     if (q.isEmpty || !_hasSession) return;
     for (final w in await _mine(q)) {
       try {
-        await w.run();
+        await w.run(queued: true);
       } catch (e, st) {
-        if (isRetryable(e)) break;
+        // A login ended on the server surfaces here; the rest would go out
+        // signed out and be refused. They wait for the next sign-in.
+        if (isRetryable(e) || e is AuthException || !_hasSession) break;
         if (kDebugMode) debugPrint('Dropped queued ${w.toJson()}: $e\n$st');
         // Already there: an earlier try got through but its reply was lost.
         if (!(e is PostgrestException && e.code == '23505')) rejectedCount.value++;
@@ -492,7 +506,7 @@ class SyncService {
               'prayer_requests', {'id': id, 'author_id': uid, 'body': body}),
         ],
         _syncPrayerRequests,
-        applyLocally: () async => _db.into(_db.prayerRequests).insert(
+        applyLocally: () async => _db.into(_db.prayerRequests).insertOnConflictUpdate(
               PrayerRequestsCompanion.insert(
                 id: id,
                 authorId: Value(uid),
@@ -612,8 +626,10 @@ class SyncService {
     List<String> tags = const [],
     String chordproBody = '',
     String? referenceUrl,
-  }) =>
-      _send(
+  }) async {
+    final now = DateTime.now();
+    final shown = (await _db.watchSong(id).first)?.updatedAt;
+    return _send(
           'Update song',
           [
             PendingWrite.update('songs', {
@@ -624,8 +640,11 @@ class SyncService {
               'tags': tags,
               'chordpro_body': chordproBody,
               'reference_url': referenceUrl,
-              'updated_at': DateTime.now().toUtc().toIso8601String(),
-            }, {'id': id}),
+              'updated_at': now.toUtc().toIso8601String(),
+            }, {'id': id})
+              // The cache keeps whole seconds.
+              ..rowBefore =
+                  shown?.add(const Duration(seconds: 1)).toUtc().toIso8601String(),
           ],
           _syncSongs,
           applyLocally: () =>
@@ -638,8 +657,10 @@ class SyncService {
                   tagsCsv: Value(tags.join(',')),
                   chordproBody: Value(chordproBody),
                   referenceUrl: Value(referenceUrl),
+                  updatedAt: Value(now),
                 ),
               ));
+  }
 
   Future<bool> deleteSong(String id) =>
       _send('Delete song', [PendingWrite.delete('songs', {'id': id})], _syncSongs);
@@ -799,7 +820,7 @@ class SyncService {
             }),
           ],
           _syncProfilesAndSchedule,
-          applyLocally: () => _db.into(_db.scheduleAssignments).insert(
+          applyLocally: () => _db.into(_db.scheduleAssignments).insertOnConflictUpdate(
                 ScheduleAssignmentsCompanion.insert(
                   id: id,
                   serviceDate: serviceDate,
@@ -855,7 +876,7 @@ class SyncService {
               {'id': id, 'song_id': songId, 'author_id': uid, 'body': body}),
         ],
         () => syncSongNotes(songId),
-        applyLocally: () async => _db.into(_db.songNotes).insert(
+        applyLocally: () async => _db.into(_db.songNotes).insertOnConflictUpdate(
               SongNotesCompanion.insert(
                 id: id,
                 songId: songId,

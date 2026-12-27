@@ -241,17 +241,11 @@ class _SignOutDialogState extends ConsumerState<_SignOutDialog> {
     if (_busy) return;
     setState(() => _busy = true);
     final router = GoRouter.of(context);
+    final offline = ref.read(offlineModeProvider.notifier);
     try {
-      // Clear local flags, sign out, then navigate to /login EXPLICITLY —
-      // relying on the reactive redirect alone could leave the user on a blank
-      // aurora background if it doesn't re-fire.
-      ref.read(offlineModeProvider.notifier).state = false;
       await ref.read(syncServiceProvider).flushAndClearQueue();
       await PushService.unregister();
       await ReminderService.clear();
-      await supabase.auth.signOut();
-      router.go('/login');
-      if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
         setState(() => _busy = false);
@@ -259,7 +253,19 @@ class _SignOutDialogState extends ConsumerState<_SignOutDialog> {
           const SnackBar(content: Text('Could not sign out. Try again.')),
         );
       }
+      return;
     }
+    // Close this dialog first. Signing out swaps in the login page and takes
+    // the dialog with it; closing it after that closed the login page instead
+    // and left a blank screen.
+    if (mounted) Navigator.of(context).pop();
+    offline.state = false;
+    try {
+      await supabase.auth.signOut();
+    } catch (_) {
+      // This phone is signed out before the server is told; no need to retry.
+    }
+    router.go('/login');
   }
 
   @override

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:worship_team_hub/data/db/app_db.dart';
 import 'package:worship_team_hub/data/sync/sync_service.dart';
 
+import 'support/fake_session.dart';
+
 /// Offline changes on a phone two people use, against a fake server.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,22 +17,6 @@ void main() {
   String? offlineUser;
   final sent = <String>[];
   var reply = (http.Request r) => http.Response('[]', 200, request: r);
-
-  Future<void> signIn(String id) async {
-    final exp = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
-    String part(Object o) => base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
-    await Supabase.instance.client.auth.recoverSession(jsonEncode({
-      'access_token': '${part({'alg': 'none'})}.${part({'exp': exp, 'sub': id})}.${part('x')}',
-      'refresh_token': 'r',
-      'token_type': 'bearer',
-      'expires_in': 3600,
-      'expires_at': exp,
-      'user': {
-        'id': id, 'aud': 'authenticated', 'created_at': '2026-01-01T00:00:00Z',
-        'app_metadata': <String, Object>{}, 'user_metadata': <String, Object>{},
-      },
-    }));
-  }
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -122,5 +106,40 @@ void main() {
     await sync.syncAll();
     expect(sync.pendingCount.value, 0);
     expect(sync.rejectedCount.value, 1);
+  });
+
+  test('a login ended on the server loses no edits', () async {
+    sent.clear();
+    reply = (r) => throw http.ClientException('offline');
+    for (final body in ['one', 'two', 'three']) {
+      await sync.postPrayerRequest(body);
+    }
+    reply = (r) => throw AuthApiException('Session gone', code: 'refresh_token_not_found');
+    expect(await sync.syncAll(), SyncResult.failed);
+    expect(sync.pendingCount.value, 3);
+    expect(sync.rejectedCount.value, 1, reason: 'nothing new');
+
+    await signIn('a');
+    reply = (r) => http.Response('', 201, request: r);
+    await sync.syncAll();
+    expect(sync.pendingCount.value, 0);
+  });
+
+  test("a queued song edit can't undo a later one", () async {
+    await db.replaceAll(db.songs, [
+      SongsCompanion.insert(id: 's', title: 'S', updatedAt: DateTime.utc(2026, 5, 1, 9)),
+    ]);
+    final checks = <String?>[];
+    reply = (r) => throw http.ClientException('offline');
+    await sync.updateSong(id: 's', title: 'First');
+    await sync.updateSong(id: 's', title: 'Second');
+    reply = (r) {
+      checks.add(r.url.queryParameters['updated_at']);
+      return http.Response('[{"id":"s"}]', 200, request: r);
+    };
+    await sync.syncAll();
+    expect(checks.first, 'lt.2026-05-01T09:00:01.000Z');
+    // The second edit builds on the first, so it expects the first's time.
+    expect(DateTime.parse(checks[1]!.substring(3)).isAfter(DateTime(2026, 12)), isTrue);
   });
 }
