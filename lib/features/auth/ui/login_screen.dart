@@ -550,21 +550,21 @@ class _BiometricButton extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Sanctuary.auroraCyan.withValues(alpha: 0.18),
-                  Sanctuary.auroraViolet.withValues(alpha: 0.22),
+                  Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.18),
+                  Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.22),
                 ],
               ),
               border: Border.all(
-                color: Sanctuary.auroraCyan.withValues(alpha: 0.45),
+                color: Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.45),
               ),
               borderRadius: BorderRadius.circular(Sanctuary.radiusLg),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.fingerprint,
-                  color: Sanctuary.auroraCyan,
+                  color: Sanctuary.tone(context, Sanctuary.auroraCyan),
                   size: 22,
                 ),
                 const SizedBox(width: 10),

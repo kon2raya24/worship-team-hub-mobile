@@ -59,7 +59,7 @@ class ScheduleScreen extends ConsumerWidget {
           final sundays = nextFourSundays(DateTime.now());
           final dates = scheduleDates(sundays, byDate.keys);
           return RefreshIndicator(
-            color: Sanctuary.auroraCyan,
+            color: Sanctuary.tone(context, Sanctuary.auroraCyan),
             onRefresh: () => ref.read(syncServiceProvider).syncAll(),
             child: ListView.separated(
               padding: const EdgeInsets.all(10),
@@ -158,7 +158,7 @@ class _ScheduleCardState extends ConsumerState<_ScheduleCard> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final accent =
-        widget.isFirst ? Sanctuary.auroraCyan : Sanctuary.auroraViolet;
+        widget.isFirst ? Sanctuary.tone(context, Sanctuary.auroraCyan) : Sanctuary.tone(context, Sanctuary.auroraViolet);
     return GlassCard(
       padding: const EdgeInsets.all(11),
       child: Column(
@@ -192,9 +192,9 @@ class _ScheduleCardState extends ConsumerState<_ScheduleCard> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: Sanctuary.auroraCyan.withValues(alpha: 0.1),
+                          color: Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.1),
                           border: Border.all(
-                              color: Sanctuary.auroraCyan
+                              color: Sanctuary.tone(context, Sanctuary.auroraCyan)
                                   .withValues(alpha: 0.25)),
                           borderRadius:
                               BorderRadius.circular(Sanctuary.radiusSm),
@@ -203,7 +203,7 @@ class _ScheduleCardState extends ConsumerState<_ScheduleCard> {
                           a.assignment.role.toUpperCase(),
                           style: Sanctuary.mono(
                               fontSize: 9,
-                              color: Sanctuary.auroraCyan,
+                              color: Sanctuary.tone(context, Sanctuary.auroraCyan),
                               fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -420,7 +420,7 @@ class _CustomDateCardState extends ConsumerState<_CustomDateCard> {
         children: [
           Text('CUSTOM DATE',
               style:
-                  Sanctuary.mono(fontSize: 10, color: Sanctuary.auroraViolet)),
+                  Sanctuary.mono(fontSize: 10, color: Sanctuary.tone(context, Sanctuary.auroraViolet))),
           const SizedBox(height: 8),
           InkWell(
             onTap: _pickDate,

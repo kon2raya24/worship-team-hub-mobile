@@ -100,7 +100,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
         colour = successColor;
         hint = 'On the beat';
       } else if (close) {
-        colour = Sanctuary.auroraAmber;
+        colour = Sanctuary.tone(context, Sanctuary.auroraAmber);
         hint = 'Drifting';
       } else {
         colour = cs.error;
@@ -268,14 +268,14 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Sanctuary.auroraCyan.withValues(alpha: 0.18),
-                            Sanctuary.auroraViolet.withValues(alpha: 0.22),
-                            Sanctuary.auroraMagenta.withValues(alpha: 0.18),
+                            Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.18),
+                            Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.22),
+                            Sanctuary.tone(context, Sanctuary.auroraMagenta).withValues(alpha: 0.18),
                           ],
                         ),
                         border: Border.all(
                           color: _flash
-                              ? Sanctuary.auroraCyan.withValues(alpha: 0.7)
+                              ? Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.7)
                               : cs.outlineVariant,
                           width: _flash ? 2 : 1,
                         ),

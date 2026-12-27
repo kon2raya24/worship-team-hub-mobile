@@ -173,6 +173,8 @@ class _SearchBar extends StatelessWidget {
                 hintText: 'Search title, artist, lyrics, tag…',
                 hintStyle: TextStyle(color: cs.onSurfaceVariant, fontSize: 14),
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 filled: false,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),

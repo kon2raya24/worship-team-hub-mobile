@@ -45,7 +45,7 @@ class _SectionLabel extends StatelessWidget {
         label.toUpperCase(),
         style: Sanctuary.mono(
           fontSize: 11,
-          color: Sanctuary.auroraCyan,
+          color: Sanctuary.tone(context, Sanctuary.auroraCyan),
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -66,7 +66,7 @@ class _LineWidget extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final chordStyle = Sanctuary.mono(
       fontSize: fontSize,
-      color: Sanctuary.auroraCyan,
+      color: Sanctuary.tone(context, Sanctuary.auroraCyan),
       fontWeight: FontWeight.w600,
       letterSpacing: 0,
     );

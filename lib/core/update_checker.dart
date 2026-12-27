@@ -130,7 +130,9 @@ class UpdateChecker {
       builder: (ctx) {
         final cs = Theme.of(ctx).colorScheme;
         return AlertDialog(
-        backgroundColor: Sanctuary.ink2,
+        backgroundColor: cs.brightness == Brightness.dark
+            ? Sanctuary.ink2
+            : Sanctuary.lightInk1,
         title: Text('Update available · ${release.tag}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -319,7 +321,9 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
     return PopScope(
       canPop: !downloading, // don't allow dismiss mid-download
       child: AlertDialog(
-        backgroundColor: Sanctuary.ink2,
+        backgroundColor: cs.brightness == Brightness.dark
+            ? Sanctuary.ink2
+            : Sanctuary.lightInk1,
         title: Text('Updating · ${widget.tag}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -331,8 +335,8 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
                 child: LinearProgressIndicator(
                   value: _progress == 0 ? null : _progress,
                   minHeight: 6,
-                  backgroundColor: Sanctuary.hairline,
-                  color: Sanctuary.auroraCyan,
+                  backgroundColor: cs.outlineVariant,
+                  color: cs.secondary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -341,8 +345,7 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
                       color: cs.onSurfaceVariant, fontSize: 12)),
             ] else
               Text(_error!,
-                  style: const TextStyle(
-                      color: Sanctuary.destructive, fontSize: 13)),
+                  style: TextStyle(color: cs.error, fontSize: 13)),
           ],
         ),
         actions: downloading

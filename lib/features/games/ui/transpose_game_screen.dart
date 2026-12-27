@@ -173,7 +173,7 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
                         style: Sanctuary.mono(
                             fontSize: 10, color: cs.onSurfaceVariant)),
                     const SizedBox(width: 8),
-                    _KeyChip(label: round.fromKey, color: Sanctuary.auroraViolet),
+                    _KeyChip(label: round.fromKey, color: Sanctuary.tone(context, Sanctuary.auroraViolet)),
                     const SizedBox(width: 10),
                     Icon(Icons.arrow_forward,
                         size: 14, color: cs.onSurfaceVariant),
@@ -182,7 +182,7 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
                         style: Sanctuary.mono(
                             fontSize: 10, color: cs.onSurfaceVariant)),
                     const SizedBox(width: 8),
-                    _KeyChip(label: round.toKey, color: Sanctuary.auroraCyan),
+                    _KeyChip(label: round.toKey, color: Sanctuary.tone(context, Sanctuary.auroraCyan)),
                   ],
                 ),
                 const SizedBox(height: 16),

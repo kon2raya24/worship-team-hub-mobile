@@ -99,7 +99,7 @@ class _AnnouncementComposeScreenState
                   const SizedBox(height: 10),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: Sanctuary.auroraAmber,
+                    activeThumbColor: Sanctuary.tone(context, Sanctuary.auroraAmber),
                     title: const Text('Pin to top'),
                     subtitle: Text(
                       'Pinned announcements appear above the rest until '

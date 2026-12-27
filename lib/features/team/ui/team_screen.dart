@@ -35,7 +35,7 @@ class TeamScreen extends ConsumerWidget {
               style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         data: (list) => RefreshIndicator(
-          color: Sanctuary.auroraCyan,
+          color: Sanctuary.tone(context, Sanctuary.auroraCyan),
           onRefresh: () async {
             await ref.read(syncServiceProvider).syncAll();
             ref.invalidate(allProfilesProvider);
@@ -95,11 +95,11 @@ class _MemberCard extends ConsumerWidget {
             height: 36,
             decoration: BoxDecoration(
               color: isLeaderRole
-                  ? Sanctuary.auroraViolet.withValues(alpha: 0.18)
+                  ? Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.18)
                   : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
               border: Border.all(
                 color: isLeaderRole
-                    ? Sanctuary.auroraViolet.withValues(alpha: 0.45)
+                    ? Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.45)
                     : cs.outlineVariant,
               ),
               borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
@@ -111,7 +111,7 @@ class _MemberCard extends ConsumerWidget {
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: isLeaderRole
-                    ? Sanctuary.auroraViolet
+                    ? Sanctuary.tone(context, Sanctuary.auroraViolet)
                     : cs.onSurface,
               ),
             ),
@@ -162,13 +162,13 @@ class _MemberCard extends ConsumerWidget {
                           horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
                         color: isLeaderRole
-                            ? Sanctuary.auroraViolet.withValues(alpha: 0.12)
-                            : Sanctuary.auroraCyan.withValues(alpha: 0.08),
+                            ? Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.12)
+                            : Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.08),
                         border: Border.all(
                             color: isLeaderRole
-                                ? Sanctuary.auroraViolet
+                                ? Sanctuary.tone(context, Sanctuary.auroraViolet)
                                     .withValues(alpha: 0.35)
-                                : Sanctuary.auroraCyan
+                                : Sanctuary.tone(context, Sanctuary.auroraCyan)
                                     .withValues(alpha: 0.25)),
                         borderRadius:
                             BorderRadius.circular(Sanctuary.radiusSm),
@@ -180,8 +180,8 @@ class _MemberCard extends ConsumerWidget {
                         style: Sanctuary.mono(
                           fontSize: 9,
                           color: isLeaderRole
-                              ? Sanctuary.auroraViolet
-                              : Sanctuary.auroraCyan,
+                              ? Sanctuary.tone(context, Sanctuary.auroraViolet)
+                              : Sanctuary.tone(context, Sanctuary.auroraCyan),
                           fontWeight: FontWeight.w700,
                         ),
                       ),

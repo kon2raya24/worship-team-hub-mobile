@@ -66,12 +66,12 @@ class _SongNotesSectionState extends ConsumerState<SongNotesSection> {
         children: [
           Row(
             children: [
-              const Icon(Icons.sticky_note_2_outlined,
-                  size: 16, color: Sanctuary.auroraAmber),
+              Icon(Icons.sticky_note_2_outlined,
+                  size: 16, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
               const SizedBox(width: 6),
               Text('PRACTICE NOTES',
                   style: Sanctuary.mono(
-                      fontSize: 10, color: Sanctuary.auroraAmber)),
+                      fontSize: 10, color: Sanctuary.tone(context, Sanctuary.auroraAmber))),
               const Spacer(),
               notes.maybeWhen(
                 data: (n) => Text(
@@ -121,14 +121,14 @@ class _SongNotesSectionState extends ConsumerState<SongNotesSection> {
               ),
               IconButton(
                 icon: _posting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Sanctuary.auroraAmber),
+                            strokeWidth: 2, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
                       )
-                    : const Icon(Icons.send,
-                        size: 18, color: Sanctuary.auroraAmber),
+                    : Icon(Icons.send,
+                        size: 18, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
                 onPressed: _posting ? null : _submit,
               ),
             ],

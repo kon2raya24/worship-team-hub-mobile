@@ -100,8 +100,9 @@ class _MoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent =
-        item.accent == Sanctuary.muted ? cs.onSurfaceVariant : item.accent;
+    final accent = item.accent == Sanctuary.muted
+        ? cs.onSurfaceVariant
+        : Sanctuary.tone(context, item.accent);
     return Material(
       color: Colors.transparent,
       child: InkWell(

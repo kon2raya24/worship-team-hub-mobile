@@ -60,31 +60,35 @@ QuizQuestion _newQuestion() {
 }
 
 Widget _majorToMinorPrompt(String majorKey) {
-  return Text.rich(
+  return Builder(
+    builder: (context) => Text.rich(
     TextSpan(
       children: [
         const TextSpan(text: "What's the relative minor of "),
         TextSpan(
           text: majorKey,
-          style: const TextStyle(color: Sanctuary.auroraCyan, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' major?'),
       ],
     ),
+  ),
   );
 }
 
 Widget _minorToMajorPrompt(String minorKey) {
-  return Text.rich(
+  return Builder(
+    builder: (context) => Text.rich(
     TextSpan(
       children: [
         const TextSpan(text: "What's the relative major of "),
         TextSpan(
           text: minorKey,
-          style: const TextStyle(color: Sanctuary.auroraCyan, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '?'),
       ],
     ),
+  ),
   );
 }

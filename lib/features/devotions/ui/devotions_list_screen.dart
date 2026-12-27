@@ -91,7 +91,7 @@ class _Row extends StatelessWidget {
               Text(
                 DateFormat('MMM d').format(d.publishedAt).toUpperCase(),
                 style: Sanctuary.mono(
-                    fontSize: 10, color: Sanctuary.auroraAmber),
+                    fontSize: 10, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
               ),
               const SizedBox(height: 6),
               Text(d.title,

@@ -111,6 +111,8 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
                         decoration: const InputDecoration(
                           hintText: 'Share a request…',
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           filled: false,
                           contentPadding: EdgeInsets.symmetric(vertical: 6),
                         ),

@@ -293,7 +293,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
               children: [
                 _legendChip(cs, cs.primary, 'Both', shared),
                 _legendChip(cs, cs.secondary, 'Only A', aOnly),
-                _legendChip(cs, Sanctuary.auroraAmber, 'Only B', bOnly, hollow: true),
+                _legendChip(cs, Sanctuary.tone(context, Sanctuary.auroraAmber), 'Only B', bOnly, hollow: true),
               ],
             ),
             const SizedBox(height: 12),
@@ -435,7 +435,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
       noteFill: cs.secondary,
       noteText: cs.onSecondary,
       dotStroke: cs.surface,
-      amber: Sanctuary.auroraAmber,
+      amber: Sanctuary.tone(context, Sanctuary.auroraAmber),
       ring: cs.onSurface.withValues(alpha: 0.5),
       hidden: _hidden,
       added: _added,

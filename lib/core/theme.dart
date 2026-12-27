@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Sanctuary OS — aurora gradients + glass panels, ported from the web app
@@ -46,15 +47,31 @@ class Sanctuary {
   static const lightHairline = Color(0x1A111838); // rgba(17,24,56,0.10)
   static const lightHairlineStrong = Color(0x2E111838); // ~rgba(17,24,56,0.18)
   static const lightViolet = Color(0xFF7C3AED);
-  static const lightCyan = Color(0xFF0E9BB8);
-  static const lightMagenta = Color(0xFFD81B75);
-  static const lightSuccess = Color(0xFF16A34A);
-  static const lightDestructive = Color(0xFFE11D48);
+  static const lightCyan = Color(0xFF0C6B85);
+  static const lightMagenta = Color(0xFFC4166A);
+  static const lightAmber = Color(0xFF925400);
+  static const lightSuccess = Color(0xFF14763A);
+  static const lightDestructive = Color(0xFFC8193F);
 
   // Radii (matches --radius: 0.5rem)
   static const radiusSm = 6.0;
   static const radiusMd = 8.0;
   static const radiusLg = 10.0;
+
+  /// The bright accents only read on a dark background. Pass one through here
+  /// to get its darker twin in light mode.
+  static Color tone(BuildContext context, Color accent) {
+    if (Theme.of(context).brightness == Brightness.dark) return accent;
+    return switch (accent) {
+      auroraCyan => lightCyan,
+      auroraViolet => lightViolet,
+      auroraMagenta => lightMagenta,
+      auroraAmber => lightAmber,
+      success => lightSuccess,
+      destructive => lightDestructive,
+      _ => accent,
+    };
+  }
 
   static ThemeData buildTheme([Brightness brightness = Brightness.dark]) {
     final isDark = brightness == Brightness.dark;
@@ -99,6 +116,12 @@ class Sanctuary {
         elevation: 0,
         scrolledUnderElevation: 0,
         foregroundColor: fg,
+        // Most screens use a transparent bar, which Flutter takes for a dark
+        // one, leaving white status icons on a light page.
+        systemOverlayStyle: (isDark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent),
         titleTextStyle: GoogleFonts.spaceGrotesk(
           fontSize: 16,
           fontWeight: FontWeight.w600,

@@ -134,13 +134,13 @@ class _Card extends ConsumerWidget {
           Row(
             children: [
               if (a.pinned) ...[
-                const Icon(Icons.push_pin,
-                    size: 14, color: Sanctuary.auroraAmber),
+                Icon(Icons.push_pin,
+                    size: 14, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
                 const SizedBox(width: 4),
                 Text('PINNED',
                     style: Sanctuary.mono(
                         fontSize: 9,
-                        color: Sanctuary.auroraAmber,
+                        color: Sanctuary.tone(context, Sanctuary.auroraAmber),
                         fontWeight: FontWeight.w700)),
                 const SizedBox(width: 10),
               ],

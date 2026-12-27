@@ -140,27 +140,27 @@ class _SyncBadge extends StatelessWidget {
       (_, false) => (
         Icons.cloud_off_outlined,
         'Offline · using cached data',
-        Sanctuary.auroraAmber,
+        Sanctuary.tone(context, Sanctuary.auroraAmber),
       ),
       (AsyncLoading(), _) => (
         Icons.sync,
         'Syncing…',
-        Sanctuary.auroraCyan,
+        Sanctuary.tone(context, Sanctuary.auroraCyan),
       ),
       (AsyncError(:final error), _) => (
         Icons.error_outline,
         'Sync failed · $error',
-        Sanctuary.auroraMagenta,
+        Sanctuary.tone(context, Sanctuary.auroraMagenta),
       ),
       (AsyncData(:final value), _) when value == SyncResult.failed => (
         Icons.error_outline,
         'Last sync failed — pull to retry',
-        Sanctuary.auroraMagenta,
+        Sanctuary.tone(context, Sanctuary.auroraMagenta),
       ),
       _ => (
         Icons.cloud_done_outlined,
         'Synced ${DateFormat.jm().format(DateTime.now())}',
-        Sanctuary.auroraCyan,
+        Sanctuary.tone(context, Sanctuary.auroraCyan),
       ),
     };
     return Row(
@@ -185,14 +185,14 @@ class _OfflineBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Sanctuary.auroraAmber.withValues(alpha: 0.1),
-        border: Border.all(color: Sanctuary.auroraAmber.withValues(alpha: 0.4)),
+        color: Sanctuary.tone(context, Sanctuary.auroraAmber).withValues(alpha: 0.1),
+        border: Border.all(color: Sanctuary.tone(context, Sanctuary.auroraAmber).withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off,
-              size: 14, color: Sanctuary.auroraAmber),
+          Icon(Icons.cloud_off,
+              size: 14, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
           const SizedBox(width: 8),
           Expanded(
             child: ValueListenableBuilder<int>(
@@ -200,8 +200,8 @@ class _OfflineBanner extends StatelessWidget {
               builder: (_, n, _) => Text(
                 'Offline · using cached data from your last sync. '
                 '${n == 0 ? 'Changes you make are saved and sent when you\'re back online.' : '$n change${n == 1 ? '' : 's'} waiting to send.'}',
-                style: const TextStyle(
-                  color: Sanctuary.auroraAmber,
+                style: TextStyle(
+                  color: Sanctuary.tone(context, Sanctuary.auroraAmber),
                   fontSize: 11,
                   height: 1.4,
                 ),
@@ -388,9 +388,9 @@ class _HeroCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(
+          const Text(
             "— Psalm 150:6. Here's what your worship team is up to today.",
-            style: const TextStyle(
+            style: TextStyle(
               color: Sanctuary.muted,
               fontSize: 12,
               height: 1.45,
@@ -451,7 +451,7 @@ class _DashboardStats extends ConsumerWidget {
           label: 'Song library',
           value: songsCount?.toString() ?? '—',
           icon: Icons.library_music_outlined,
-          accent: Sanctuary.auroraViolet,
+          accent: Sanctuary.tone(context, Sanctuary.auroraViolet),
           path: '/songs',
         ),
         _StatCard(
@@ -459,8 +459,8 @@ class _DashboardStats extends ConsumerWidget {
           value: openPrayers?.toString() ?? '—',
           icon: Icons.favorite_outline,
           accent: openPrayers != null && openPrayers > 0
-              ? Sanctuary.auroraMagenta
-              : Sanctuary.auroraViolet,
+              ? Sanctuary.tone(context, Sanctuary.auroraMagenta)
+              : Sanctuary.tone(context, Sanctuary.auroraViolet),
           path: '/prayer',
         ),
         _StatCard(
@@ -468,14 +468,14 @@ class _DashboardStats extends ConsumerWidget {
           value: nextRoleValue,
           sub: nextRoleSub,
           icon: Icons.mic_none_outlined,
-          accent: Sanctuary.auroraCyan,
+          accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
           path: '/schedule',
         ),
         _StatCard(
           label: 'Pinned',
           value: pinnedCount?.toString() ?? '—',
           icon: Icons.push_pin_outlined,
-          accent: Sanctuary.auroraAmber,
+          accent: Sanctuary.tone(context, Sanctuary.auroraAmber),
           path: '/announcements',
         ),
       ],
@@ -606,7 +606,7 @@ class _DashboardFeatures extends ConsumerWidget {
           path: nextSetlist == null
               ? '/setlists'
               : '/setlists/${nextSetlist.id}',
-          accent: Sanctuary.auroraCyan,
+          accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
         ),
         const SizedBox(height: 10),
         _FeatureCard(
@@ -620,7 +620,7 @@ class _DashboardFeatures extends ConsumerWidget {
                   : ''),
           cta: devotion == null ? 'Write one' : 'Read devotion',
           path: devotion == null ? '/devotions' : '/devotions/${devotion.id}',
-          accent: Sanctuary.auroraViolet,
+          accent: Sanctuary.tone(context, Sanctuary.auroraViolet),
         ),
       ],
     );
@@ -766,13 +766,13 @@ class _PracticeSection extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: Sanctuary.auroraViolet.withValues(alpha: 0.15),
+                  color: Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.15),
                   border: Border.all(
-                      color: Sanctuary.auroraViolet.withValues(alpha: 0.4)),
+                      color: Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.4)),
                   borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
                 ),
-                child: const Icon(Icons.sports_esports_outlined,
-                    color: Sanctuary.auroraViolet, size: 16),
+                child: Icon(Icons.sports_esports_outlined,
+                    color: Sanctuary.tone(context, Sanctuary.auroraViolet), size: 16),
               ),
               const SizedBox(width: 10),
               Text(
@@ -848,11 +848,7 @@ class _PracticeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // The bright-green tile accent (#8EFF6A) is near-invisible on light —
-    // deepen just that one so the icon reads.
-    final accentColor = (!isDark && accent == Sanctuary.success)
-        ? Sanctuary.lightSuccess
-        : accent;
+    final accentColor = Sanctuary.tone(context, accent);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -929,13 +925,13 @@ class _PinnedAnnouncementsSection extends ConsumerWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: Sanctuary.auroraMagenta.withValues(alpha: 0.15),
+                  color: Sanctuary.tone(context, Sanctuary.auroraMagenta).withValues(alpha: 0.15),
                   border: Border.all(
-                      color: Sanctuary.auroraMagenta.withValues(alpha: 0.4)),
+                      color: Sanctuary.tone(context, Sanctuary.auroraMagenta).withValues(alpha: 0.4)),
                   borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
                 ),
-                child: const Icon(Icons.campaign_outlined,
-                    color: Sanctuary.auroraMagenta, size: 16),
+                child: Icon(Icons.campaign_outlined,
+                    color: Sanctuary.tone(context, Sanctuary.auroraMagenta), size: 16),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -981,10 +977,10 @@ class _PinnedAnnouncementsSection extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 8),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
                       left: BorderSide(
-                          color: Sanctuary.auroraMagenta, width: 2),
+                          color: Sanctuary.tone(context, Sanctuary.auroraMagenta), width: 2),
                     ),
                   ),
                   child: Column(

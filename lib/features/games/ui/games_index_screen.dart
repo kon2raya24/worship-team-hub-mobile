@@ -46,22 +46,22 @@ class GamesIndexScreen extends StatelessWidget {
               mainAxisSpacing: 10,
               childAspectRatio: 1.05,
               children: [
-                const _GameTile(
+                _GameTile(
                   title: 'Fretboard',
                   icon: Icons.music_note,
-                  accent: Sanctuary.auroraCyan,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
                   path: '/games/fretboard',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Metronome',
                   icon: Icons.av_timer,
-                  accent: Sanctuary.auroraAmber,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraAmber),
                   path: '/games/metronome',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Backing track',
                   icon: Icons.album,
-                  accent: Sanctuary.auroraMagenta,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraMagenta),
                   path: '/games/backing-track',
                 ),
                 _GameTile(
@@ -70,16 +70,16 @@ class GamesIndexScreen extends StatelessWidget {
                   accent: isDark ? Sanctuary.success : Sanctuary.lightSuccess,
                   path: '/games/tuner',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Transpose',
                   icon: Icons.swap_horiz,
-                  accent: Sanctuary.auroraViolet,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraViolet),
                   path: '/games/transpose',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Nashville',
                   icon: Icons.tag,
-                  accent: Sanctuary.auroraAmber,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraAmber),
                   path: '/games/nashville',
                 ),
                 _GameTile(
@@ -88,34 +88,34 @@ class GamesIndexScreen extends StatelessWidget {
                   accent: isDark ? Sanctuary.success : Sanctuary.lightSuccess,
                   path: '/games/capo',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Key sigs',
                   icon: Icons.vpn_key_outlined,
-                  accent: Sanctuary.auroraCyan,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
                   path: '/games/keys',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'BPM tapper',
                   icon: Icons.timer_outlined,
-                  accent: Sanctuary.auroraMagenta,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraMagenta),
                   path: '/games/bpm',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Intervals',
                   icon: Icons.linear_scale,
-                  accent: Sanctuary.auroraMagenta,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraMagenta),
                   path: '/games/intervals',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Chord tones',
                   icon: Icons.adjust,
-                  accent: Sanctuary.auroraCyan,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
                   path: '/games/chord-tones',
                 ),
-                const _GameTile(
+                _GameTile(
                   title: 'Relative key',
                   icon: Icons.swap_vert,
-                  accent: Sanctuary.auroraViolet,
+                  accent: Sanctuary.tone(context, Sanctuary.auroraViolet),
                   path: '/games/relative',
                 ),
               ],

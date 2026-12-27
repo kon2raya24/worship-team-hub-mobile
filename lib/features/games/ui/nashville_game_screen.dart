@@ -60,41 +60,45 @@ QuizQuestion _newQuestion() {
 }
 
 Widget _findChordPrompt(String key, int degree) {
-  return Text.rich(
+  return Builder(
+    builder: (context) => Text.rich(
     TextSpan(
       children: [
         const TextSpan(text: 'In the key of '),
         TextSpan(
           text: key,
-          style: const TextStyle(color: Sanctuary.auroraCyan, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ', what chord is the '),
         TextSpan(
           text: romanNumerals[degree],
-          style: const TextStyle(color: Sanctuary.auroraViolet, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '?'),
       ],
     ),
+  ),
   );
 }
 
 Widget _findDegreePrompt(String key, String chord) {
-  return Text.rich(
+  return Builder(
+    builder: (context) => Text.rich(
     TextSpan(
       children: [
         const TextSpan(text: 'In the key of '),
         TextSpan(
           text: key,
-          style: const TextStyle(color: Sanctuary.auroraCyan, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ', '),
         TextSpan(
           text: chord,
-          style: const TextStyle(color: Sanctuary.auroraViolet, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' is which Roman numeral?'),
       ],
     ),
+  ),
   );
 }

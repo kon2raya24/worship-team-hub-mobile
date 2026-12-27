@@ -79,41 +79,45 @@ QuizQuestion _newQuestion() {
 }
 
 Widget _findKeyPrompt(String shape, int capo) {
-  return Text.rich(
+  return Builder(
+    builder: (context) => Text.rich(
     TextSpan(
       children: [
         const TextSpan(text: "You're playing the "),
         TextSpan(
           text: shape,
-          style: const TextStyle(color: Sanctuary.auroraCyan, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' shape with '),
         TextSpan(
           text: capo == 0 ? 'no capo' : 'capo at fret $capo',
-          style: const TextStyle(color: Sanctuary.auroraViolet, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '. What key is sounding?'),
       ],
     ),
+  ),
   );
 }
 
 Widget _findCapoPrompt(String shape, String targetKey) {
-  return Text.rich(
+  return Builder(
+    builder: (context) => Text.rich(
     TextSpan(
       children: [
         const TextSpan(text: 'Service is in '),
         TextSpan(
           text: targetKey,
-          style: const TextStyle(color: Sanctuary.auroraCyan, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '. You want to play '),
         TextSpan(
           text: shape,
-          style: const TextStyle(color: Sanctuary.auroraViolet, fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' shape — where does the capo go?'),
       ],
     ),
+  ),
   );
 }

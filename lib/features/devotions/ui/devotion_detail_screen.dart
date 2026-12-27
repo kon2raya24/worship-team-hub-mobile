@@ -52,7 +52,7 @@ class DevotionDetailScreen extends ConsumerWidget {
               Text(
                 DateFormat.yMMMMd().format(d.publishedAt).toUpperCase(),
                 style:
-                    Sanctuary.mono(fontSize: 10, color: Sanctuary.auroraAmber),
+                    Sanctuary.mono(fontSize: 10, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
               ),
               const SizedBox(height: 8),
               Text(d.title, style: Sanctuary.display(fontSize: 26)),
@@ -81,7 +81,7 @@ class DevotionDetailScreen extends ConsumerWidget {
                       border: Border(
                         left: BorderSide(
                             color:
-                                Sanctuary.auroraCyan.withValues(alpha: 0.6),
+                                Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.6),
                             width: 3),
                       ),
                     ),
@@ -89,8 +89,8 @@ class DevotionDetailScreen extends ConsumerWidget {
                         color: cs.onSurfaceVariant,
                         fontSize: 14,
                         fontStyle: FontStyle.italic),
-                    a: const TextStyle(
-                        color: Sanctuary.auroraCyan,
+                    a: TextStyle(
+                        color: Sanctuary.tone(context, Sanctuary.auroraCyan),
                         decoration: TextDecoration.underline),
                   ),
                 ),
