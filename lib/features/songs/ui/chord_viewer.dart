@@ -120,14 +120,12 @@ class _Segment extends StatelessWidget {
     final lyricText = text.isEmpty ? ' ' : text;
     final chordText = chord ?? '';
     // Pad chord with one trailing space so the next chord can't touch.
-    final chordDisplay = chordText.isEmpty ? '' : '$chordText ';
+    final chordDisplay = '$chordText ';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: chordStyle.fontSize! * 1.2,
-          child: Text(chordDisplay, style: chordStyle),
-        ),
+        // Chordless segments still take a chord's height, so lyrics line up.
+        Text(chordDisplay, style: chordStyle.copyWith(height: 1.2)),
         Text(lyricText, style: lyricStyle),
       ],
     );

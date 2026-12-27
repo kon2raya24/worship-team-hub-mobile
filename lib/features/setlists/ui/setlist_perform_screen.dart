@@ -50,7 +50,9 @@ class _SetlistPerformScreenState extends ConsumerState<SetlistPerformScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final items = ref.watch(setlistSongsProvider(widget.setlistId)).value ?? [];
-    final current = items.isEmpty ? null : items[_index.clamp(0, items.length - 1)];
+    // The list can shrink while performing, when a teammate removes a song.
+    final index = items.isEmpty ? 0 : _index.clamp(0, items.length - 1);
+    final current = items.isEmpty ? null : items[index];
 
     return Scaffold(
       body: SafeArea(
@@ -69,7 +71,7 @@ class _SetlistPerformScreenState extends ConsumerState<SetlistPerformScreen> {
                     child: Text(
                       current == null
                           ? ''
-                          : '${_index + 1} / ${items.length} · ${current.song.title}',
+                          : '${index + 1} / ${items.length} · ${current.song.title}',
                       overflow: TextOverflow.ellipsis,
                       style: Sanctuary.mono(fontSize: 12, color: cs.onSurfaceVariant),
                     ),

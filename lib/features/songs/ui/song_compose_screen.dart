@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
-import '../../../data/sync/providers.dart';
 import '../../../data/sync/sync_service.dart';
 import '../chordpro/chord_line_parse.dart';
 
@@ -41,7 +40,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
   }
 
   Future<void> _hydrate() async {
-    final s = await ref.read(songByIdProvider(widget.songId!).future);
+    final s = await ref.read(appDbProvider).watchSong(widget.songId!).first;
     if (!mounted) return;
     if (s == null) {
       setState(() {
@@ -176,13 +175,13 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
                   TextField(
                     controller: _title,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(hintText: 'Title'),
+                    decoration: const InputDecoration(labelText: 'Title'),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: _artist,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(hintText: 'Artist'),
+                    decoration: const InputDecoration(labelText: 'Artist'),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -192,7 +191,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
                           controller: _key,
                           textCapitalization: TextCapitalization.words,
                           decoration: const InputDecoration(
-                              hintText: 'Original key (G)'),
+                              labelText: 'Original key (G)'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -201,7 +200,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
                           controller: _bpm,
                           keyboardType: TextInputType.number,
                           decoration:
-                              const InputDecoration(hintText: 'BPM (90)'),
+                              const InputDecoration(labelText: 'BPM (90)'),
                         ),
                       ),
                     ],
@@ -210,7 +209,7 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
                   TextField(
                     controller: _tags,
                     decoration: const InputDecoration(
-                      hintText: 'Tags (comma-separated)',
+                      labelText: 'Tags (comma-separated)',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -218,16 +217,17 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
                     controller: _refUrl,
                     keyboardType: TextInputType.url,
                     decoration: const InputDecoration(
-                      hintText: 'Reference URL (YouTube / Spotify)',
+                      labelText: 'Reference URL (YouTube / Spotify)',
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text('CHORDPRO BODY',
                           style: Sanctuary.mono(
                               fontSize: 10, color: cs.onSurfaceVariant)),
-                      const Spacer(),
                       TextButton.icon(
                         onPressed: () {
                           final input = _chordpro.text;

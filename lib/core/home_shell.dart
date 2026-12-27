@@ -184,25 +184,30 @@ class _HomeShellState extends ConsumerState<HomeShell>
                 ),
               ),
             ),
-            child: NavigationBar(
-              height: 60,
-              selectedIndex: widget.navShell.currentIndex,
-              labelBehavior:
-                  NavigationDestinationLabelBehavior.alwaysShow,
-              onDestinationSelected: (i) {
-                // Always land on the tab's root (its menu/list), not the last
-                // page viewed in that branch — initialLocation: true resets it.
-                widget.navShell.goBranch(i, initialLocation: true);
-              },
-              destinations: _items
-                  .map(
-                    (item) => NavigationDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.activeIcon),
-                      label: item.label,
-                    ),
-                  )
-                  .toList(),
+            // The bar's height is fixed and five labels share the width, so
+            // very large text would wrap "Schedule" out of the bar.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.15,
+              child: NavigationBar(
+                height: 60,
+                selectedIndex: widget.navShell.currentIndex,
+                labelBehavior:
+                    NavigationDestinationLabelBehavior.alwaysShow,
+                onDestinationSelected: (i) {
+                  // Always land on the tab's root (its menu/list), not the last
+                  // page viewed in that branch — initialLocation: true resets it.
+                  widget.navShell.goBranch(i, initialLocation: true);
+                },
+                destinations: _items
+                    .map(
+                      (item) => NavigationDestination(
+                        icon: Icon(item.icon),
+                        selectedIcon: Icon(item.activeIcon),
+                        label: item.label,
+                      ),
+                    )
+                    .toList(),
+              ),
             ),
           ),
         ),

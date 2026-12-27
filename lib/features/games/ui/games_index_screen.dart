@@ -39,13 +39,16 @@ class GamesIndexScreen extends StatelessWidget {
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
             ),
             const SizedBox(height: 18),
-            GridView.count(
+            GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.05,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                // Padding, icon and gap, plus two lines of text at any size.
+                mainAxisExtent: 74 + MediaQuery.textScalerOf(context).scale(30),
+              ),
               children: [
                 _GameTile(
                   title: 'Fretboard',

@@ -121,10 +121,11 @@ class _QuizGameScaffoldState extends State<QuizGameScaffold> {
         children: [
           Row(
             children: [
-              Text('Question ${_index + 1} / $total',
-                  style: Sanctuary.mono(
-                      fontSize: 10, color: cs.onSurfaceVariant)),
-              const Spacer(),
+              Expanded(
+                child: Text('Question ${_index + 1} / $total',
+                    style: Sanctuary.mono(
+                        fontSize: 10, color: cs.onSurfaceVariant)),
+              ),
               Text('Score',
                   style: Sanctuary.mono(
                       fontSize: 10, color: cs.onSurfaceVariant)),

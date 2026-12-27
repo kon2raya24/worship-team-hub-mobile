@@ -430,6 +430,7 @@ class _Controls extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
@@ -463,35 +464,49 @@ class _Controls extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
+          // Two groups that sit side by side, or stack when the text is large.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            runSpacing: 8,
             children: [
-              _MiniPill(
-                label: 'CAPO',
-                value: '$capo',
-                accent: cs.secondary,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _MiniPill(
+                    label: 'CAPO',
+                    value: '$capo',
+                    accent: cs.secondary,
+                  ),
+                  const SizedBox(width: 4),
+                  _IconBtn(
+                      icon: Icons.remove,
+                      label: 'Capo down',
+                      onTap: onCapoDown),
+                  const SizedBox(width: 4),
+                  _IconBtn(
+                      icon: Icons.add, label: 'Capo up', onTap: onCapoUp),
+                ],
               ),
-              const SizedBox(width: 4),
-              _IconBtn(
-                  icon: Icons.remove, label: 'Capo down', onTap: onCapoDown),
-              const SizedBox(width: 4),
-              _IconBtn(
-                  icon: Icons.add, label: 'Capo up', onTap: onCapoUp),
-              const Spacer(),
-              _IconBtn(
-                  icon: Icons.text_decrease,
-                  label: 'Smaller text',
-                  onTap: onFontDown),
-              const SizedBox(width: 4),
-              _IconBtn(
-                  icon: Icons.text_increase,
-                  label: 'Larger text',
-                  onTap: onFontUp),
-              const SizedBox(width: 8),
-              _IconBtn(
-                icon: autoScrolling ? Icons.pause : Icons.play_arrow,
-                label: autoScrolling ? 'Stop auto-scroll' : 'Auto-scroll',
-                onTap: onToggleAutoScroll,
-                highlighted: autoScrolling,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _IconBtn(
+                      icon: Icons.text_decrease,
+                      label: 'Smaller text',
+                      onTap: onFontDown),
+                  const SizedBox(width: 4),
+                  _IconBtn(
+                      icon: Icons.text_increase,
+                      label: 'Larger text',
+                      onTap: onFontUp),
+                  const SizedBox(width: 8),
+                  _IconBtn(
+                    icon: autoScrolling ? Icons.pause : Icons.play_arrow,
+                    label: autoScrolling ? 'Stop auto-scroll' : 'Auto-scroll',
+                    onTap: onToggleAutoScroll,
+                    highlighted: autoScrolling,
+                  ),
+                ],
               ),
             ],
           ),

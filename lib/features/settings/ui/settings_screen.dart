@@ -21,6 +21,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _name = TextEditingController();
   final _instruments = TextEditingController();
+  bool _instrumentsLoaded = false;
   bool _busy = false;
   bool _hydrated = false;
   bool _checkingUpdate = false;
@@ -35,7 +36,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _hydrate() async {
-    final p = await ref.read(currentProfileProvider.future);
+    // Keep a listener while waiting: an unwatched stream never delivers.
+    final sub = ref.listenManual(currentProfileProvider.future, (_, _) {});
+    final p = await sub.read();
+    sub.close();
     final info = await PackageInfo.fromPlatform();
     if (!mounted) return;
     if (p != null) {
@@ -45,6 +49,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _version = info.version;
       _hydrated = true;
     });
+    // Needs the network, so don't hold up the rest of the screen for it.
+    final instruments = await ref.read(syncServiceProvider).myInstruments();
+    if (!mounted || instruments == null) return;
+    _instrumentsLoaded = true;
+    if (_instruments.text.isEmpty) _instruments.text = instruments.join(', ');
   }
 
   Future<void> _checkForUpdates() async {
@@ -82,13 +91,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _error = null;
       _info = null;
     });
+    // Comma-separated, like the web — "electric guitar" is one instrument.
     final instruments = _instruments.text
-        .split(RegExp(r'[,\s]+'))
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
         .where((t) => t.isNotEmpty)
         .toList();
     final ok = await ref.read(syncServiceProvider).updateMyProfile(
           displayName: name,
-          instruments: instruments.isEmpty ? null : instruments,
+          // Blank clears them, unless we never got to show what was there.
+          instruments:
+              instruments.isEmpty && !_instrumentsLoaded ? null : instruments,
         );
     if (!mounted) return;
     setState(() {

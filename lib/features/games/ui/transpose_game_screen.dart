@@ -144,11 +144,13 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
         children: [
           Row(
             children: [
-              Text(
-                'Round ${_index + 1} / $_roundsPerGame',
-                style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant),
+              Expanded(
+                child: Text(
+                  'Round ${_index + 1} / $_roundsPerGame',
+                  style:
+                      Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant),
+                ),
               ),
-              const Spacer(),
               Text('Score',
                   style: Sanctuary.mono(
                       fontSize: 10, color: cs.onSurfaceVariant)),
@@ -168,7 +170,9 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 6,
                   children: [
                     Text('ORIGINAL',
                         style: Sanctuary.mono(

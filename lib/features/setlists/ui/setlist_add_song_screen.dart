@@ -43,9 +43,7 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
         );
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${song.title} added.')),
-      );
+      // No snackbar: it would cover "Add song" when adding several in a row.
       context.pop();
     } else {
       setState(() => _busy = false);
@@ -60,6 +58,11 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final songs = ref.watch(songsStreamProvider);
+    final inSetlist = {
+      for (final e in ref.watch(setlistSongsProvider(widget.setlistId)).value ??
+          const <SetlistSongWithSong>[])
+        e.song.id,
+    };
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -81,13 +84,14 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                 style: TextStyle(color: cs.onSurfaceVariant)),
           ),
           data: (list) {
-            final filtered = _query.isEmpty
-                ? list
-                : list.where((s) {
-                    final q = _query.toLowerCase();
-                    return s.title.toLowerCase().contains(q) ||
-                        (s.artist ?? '').toLowerCase().contains(q);
-                  }).toList();
+            final q = _query.trim().toLowerCase();
+            final filtered = [
+              for (final s in list)
+                if (!inSetlist.contains(s.id) &&
+                    (s.title.toLowerCase().contains(q) ||
+                        (s.artist ?? '').toLowerCase().contains(q)))
+                  s,
+            ];
             return Column(
               children: [
                 Padding(
@@ -102,7 +106,16 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                   ),
                 ),
                 Expanded(
-                  child: ListView.separated(
+                  child: filtered.isEmpty
+                      ? Center(
+                          child: Text(
+                            q.isEmpty
+                                ? 'No songs left to add.'
+                                : 'No songs match.',
+                            style: TextStyle(color: cs.onSurfaceVariant),
+                          ),
+                        )
+                      : ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     itemCount: filtered.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -197,7 +210,7 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                               controller: _key,
                               textCapitalization: TextCapitalization.words,
                               decoration: const InputDecoration(
-                                hintText: 'Play in key (e.g. G)',
+                                labelText: 'Play in key (e.g. G)',
                               ),
                             ),
                           ),
@@ -211,8 +224,7 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2, color: Colors.white),
                                   )
-                                : Text('Add ${_selected!.title}',
-                                    overflow: TextOverflow.ellipsis),
+                                : const Text('Add'),
                           ),
                         ],
                       ),

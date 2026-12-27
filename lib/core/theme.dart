@@ -156,6 +156,7 @@ class Sanctuary {
         // a white card — give light a clearer grey fill + stronger border.
         fillColor: isDark ? glassFill : const Color(0xFFF0F2F8),
         hintStyle: TextStyle(color: mutedColor),
+        alignLabelWithHint: true,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
           borderSide: BorderSide(color: isDark ? line : lightHairlineStrong),
@@ -321,7 +322,8 @@ class GlassCard extends StatelessWidget {
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(Sanctuary.radiusLg),
       ),
-      child: child,
+      // Own Material, so taps on tiles inside show over the card's fill.
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

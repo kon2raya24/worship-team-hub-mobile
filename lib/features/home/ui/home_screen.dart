@@ -94,34 +94,41 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            if (offline)
-              _OfflineBanner(pending: ref.read(syncServiceProvider).pendingCount)
-            else
-              _SyncBadge(state: sync, online: online),
-            const SizedBox(height: 16),
+        child: RefreshIndicator(
+          onRefresh: () => ref.read(syncServiceProvider).syncAll(),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              if (offline)
+                _OfflineBanner(pending: ref.read(syncServiceProvider).pendingCount)
+              else
+                ValueListenableBuilder(
+                  valueListenable: ref.read(syncServiceProvider).lastSync,
+                  builder: (_, last, _) => _SyncBadge(
+                      syncing: sync.isLoading, last: last, online: online),
+                ),
+              const SizedBox(height: 16),
 
-            // ─── Hero: time greeting + gradient verse ────────────────
-            _HeroCard(firstName: greetTarget.split(' ').first),
-            const SizedBox(height: 16),
+              // ─── Hero: time greeting + gradient verse ────────────────
+              _HeroCard(firstName: greetTarget.split(' ').first),
+              const SizedBox(height: 16),
 
-            // ─── 4 stat cards: Library / Prayers / Next Role / Pinned
-            _DashboardStats(),
-            const SizedBox(height: 16),
+              // ─── 4 stat cards: Library / Prayers / Next Role / Pinned
+              _DashboardStats(),
+              const SizedBox(height: 16),
 
-            // ─── 2 feature cards: Next service + Latest Devotion ──────
-            const _DashboardFeatures(),
-            const SizedBox(height: 16),
+              // ─── 2 feature cards: Next service + Latest Devotion ──────
+              const _DashboardFeatures(),
+              const SizedBox(height: 16),
 
-            // ─── Practice (all 8 games in a compact grid) ────────────
-            const _PracticeSection(),
-            const SizedBox(height: 16),
+              // ─── Practice (all 8 games in a compact grid) ────────────
+              const _PracticeSection(),
+              const SizedBox(height: 16),
 
-            // ─── Pinned announcements ────────────────────────────────
-            const _PinnedAnnouncementsSection(),
-          ],
+              // ─── Pinned announcements ────────────────────────────────
+              const _PinnedAnnouncementsSection(),
+            ],
+          ),
         ),
       ),
     );
@@ -129,45 +136,49 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _SyncBadge extends StatelessWidget {
-  const _SyncBadge({required this.state, required this.online});
+  const _SyncBadge(
+      {required this.syncing, required this.last, required this.online});
 
-  final AsyncValue<SyncResult> state;
+  final bool syncing;
+  final (SyncResult, DateTime)? last;
   final bool online;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label, color) = switch ((state, online)) {
+    final (icon, label, color) = switch ((last, online)) {
       (_, false) => (
         Icons.cloud_off_outlined,
         'Offline · using cached data',
         Sanctuary.tone(context, Sanctuary.auroraAmber),
       ),
-      (AsyncLoading(), _) => (
+      _ when syncing => (
         Icons.sync,
         'Syncing…',
         Sanctuary.tone(context, Sanctuary.auroraCyan),
       ),
-      (AsyncError(:final error), _) => (
-        Icons.error_outline,
-        'Sync failed · $error',
-        Sanctuary.tone(context, Sanctuary.auroraMagenta),
+      ((SyncResult.ok, final at), _) => (
+        Icons.cloud_done_outlined,
+        'Synced ${DateFormat.jm().format(at)}',
+        Sanctuary.tone(context, Sanctuary.auroraCyan),
       ),
-      (AsyncData(:final value), _) when value == SyncResult.failed => (
+      ((SyncResult.failed, _), _) => (
         Icons.error_outline,
         'Last sync failed — pull to retry',
         Sanctuary.tone(context, Sanctuary.auroraMagenta),
       ),
       _ => (
-        Icons.cloud_done_outlined,
-        'Synced ${DateFormat.jm().format(DateTime.now())}',
-        Sanctuary.tone(context, Sanctuary.auroraCyan),
+        Icons.cloud_outlined,
+        'Not synced yet',
+        Sanctuary.tone(context, Sanctuary.auroraAmber),
       ),
     };
     return Row(
       children: [
         Icon(icon, size: 14, color: color),
         const SizedBox(width: 6),
-        Text(label, style: Sanctuary.mono(fontSize: 11, color: color)),
+        Flexible(
+          child: Text(label, style: Sanctuary.mono(fontSize: 11, color: color)),
+        ),
       ],
     );
   }
@@ -346,9 +357,11 @@ class _HeroCard extends StatelessWidget {
               const Icon(Icons.auto_awesome,
                   size: 12, color: Sanctuary.muted),
               const SizedBox(width: 6),
-              Text(
-                '$greet · $weekday',
-                style: Sanctuary.mono(fontSize: 10, color: Sanctuary.muted),
+              Flexible(
+                child: Text(
+                  '$greet · $weekday',
+                  style: Sanctuary.mono(fontSize: 10, color: Sanctuary.muted),
+                ),
               ),
             ],
           ),
@@ -775,14 +788,17 @@ class _PracticeSection extends StatelessWidget {
                     color: Sanctuary.tone(context, Sanctuary.auroraViolet), size: 16),
               ),
               const SizedBox(width: 10),
-              Text(
-                'Practice',
-                style: Sanctuary.display(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  'Practice',
+                  style: Sanctuary.display(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Spacer(),
               InkWell(
                 borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
                 onTap: () => context.push('/games'),

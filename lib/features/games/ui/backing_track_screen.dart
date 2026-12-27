@@ -259,7 +259,9 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 6,
                   children: [
                     Text('TONALITY',
                         style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),

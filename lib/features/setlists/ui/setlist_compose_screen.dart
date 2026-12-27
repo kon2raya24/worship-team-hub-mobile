@@ -104,9 +104,7 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
     );
     if (!mounted) return;
     if (id != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Setlist created.')),
-      );
+      // No snackbar: it would cover "Add song", the next thing to tap.
       context.go('/setlists/$id');
     } else {
       setState(() {
@@ -163,10 +161,12 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
                           Icon(Icons.calendar_today_outlined,
                               size: 18, color: cs.secondary),
                           const SizedBox(width: 10),
-                          Text(
-                            DateFormat('EEEE, MMM d, y').format(_date),
-                            style: TextStyle(
-                                color: cs.onSurface, fontSize: 14),
+                          Expanded(
+                            child: Text(
+                              DateFormat('EEEE, MMM d, y').format(_date),
+                              style: TextStyle(
+                                  color: cs.onSurface, fontSize: 14),
+                            ),
                           ),
                         ],
                       ),
@@ -177,7 +177,7 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
                     controller: _theme,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                      hintText: 'Theme (optional, e.g. "Easter")',
+                      labelText: 'Theme (optional, e.g. "Easter")',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -187,7 +187,7 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
                     maxLines: 8,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                      hintText: 'Notes for the team (optional)',
+                      labelText: 'Notes for the team (optional)',
                     ),
                   ),
                   if (_error != null) ...[

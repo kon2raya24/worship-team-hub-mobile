@@ -87,6 +87,10 @@ class SyncService {
 
   /// Writes made offline, waiting to be sent. Shown in the offline banner.
   final ValueNotifier<int> pendingCount = ValueNotifier(0);
+
+  /// How and when the last full sync ended, whoever started it (launch, pull,
+  /// resume, reconnect). Shown in the home screen's badge.
+  final ValueNotifier<(SyncResult, DateTime)?> lastSync = ValueNotifier(null);
   static const _kQueue = 'pending_writes';
   bool _syncing = false;
   Future<void> _pulls = Future.value();
@@ -106,6 +110,12 @@ class SyncService {
 
   Future<SyncResult> syncAll() async {
     if (_syncing || !_hasSession) return SyncResult.skipped;
+    final result = await _syncAll();
+    lastSync.value = (result, DateTime.now());
+    return result;
+  }
+
+  Future<SyncResult> _syncAll() async {
     _syncing = true;
     try {
       await _serial(_flushQueue);
@@ -767,6 +777,21 @@ class SyncService {
       () => syncSongNotes(songId));
 
   // ── Profile (self-update) ─────────────────────────────────────────
+  /// Not in the local cache, so read from the server. Null when offline.
+  Future<List<String>?> myInstruments() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return null;
+    return _guard<List<String>?>('Load instruments', () async {
+      final row = await supabase
+          .from('profiles')
+          .select('instruments')
+          .eq('id', uid)
+          .single()
+          .timeout(const Duration(seconds: 5));
+      return (row['instruments'] as List).cast<String>();
+    });
+  }
+
   Future<bool> updateMyProfile({
     required String displayName,
     List<String>? instruments,

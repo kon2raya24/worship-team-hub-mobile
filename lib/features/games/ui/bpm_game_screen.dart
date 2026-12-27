@@ -210,8 +210,9 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.end,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,7 +233,6 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                                 Sanctuary.mono(fontSize: 11, color: colour)),
                       ],
                     ),
-                    const Spacer(),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
