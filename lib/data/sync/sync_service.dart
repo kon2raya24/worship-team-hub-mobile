@@ -361,7 +361,7 @@ class SyncService {
   /// The signed-in person's part of [q]; someone else's waits for their login.
   Future<List<PendingWrite>> _mine(List<PendingWrite> q) async {
     final uid = await _userId();
-    return [for (final w in q) if (w.owner == null || w.owner == uid) w];
+    return [for (final w in q) if (uid != null && w.owner == uid) w];
   }
 
   Future<bool> _hasUnsent() async => (await _mine(await _loadQueue())).isNotEmpty;
@@ -404,7 +404,8 @@ class SyncService {
   /// Sends [writes] in order, then re-pulls the affected cache. Offline (no
   /// session, or a network failure part-way) the remaining writes are queued
   /// for the next sync and this still returns true — the change is saved.
-  /// False only when the server rejects the write. [applyLocally] mirrors a
+  /// False when the server rejects the write, or it can't be queued because
+  /// nobody is known to be signed in. [applyLocally] mirrors a
   /// queued insert or update into the cache, so it shows and the next edit
   /// starts from it.
   Future<bool> _send(
@@ -437,6 +438,7 @@ class SyncService {
     }
     final rest = writes.sublist(i);
     final uid = await _userId();
+    if (uid == null) return false; // nobody to send it as later
     await _serial(() async {
       await _saveQueue([...await _loadQueue(), for (final w in rest) w..owner = uid]);
       for (final w in rest) {

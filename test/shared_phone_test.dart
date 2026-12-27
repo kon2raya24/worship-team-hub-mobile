@@ -14,7 +14,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDb db;
   late SyncService sync;
-  var offlineUser = 'a';
+  String? offlineUser;
   final sent = <String>[];
   var reply = (http.Request r) => http.Response('[]', 200, request: r);
 
@@ -57,6 +57,12 @@ void main() {
     sync = SyncService(db, offlineUserId: () async => offlineUser);
   });
   tearDownAll(() => db.close());
+
+  test('nothing is queued for an unknown person', () async {
+    expect(await sync.updateSong(id: 's', title: 'x'), isFalse);
+    offlineUser = 'a';
+    expect(sync.pendingCount.value, 0);
+  });
 
   test('offline changes show at once', () async {
     await db.replaceAll(db.songs, [
