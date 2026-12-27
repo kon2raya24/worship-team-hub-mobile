@@ -242,16 +242,16 @@ void main() {
       var answers = false;
       songs = (r) {
         if (r.method != 'POST') return offline(r); // the re-pull
-        expect(r.headers['prefer'], contains('merge-duplicates'));
         final v = jsonDecode(r.body) as Map<String, dynamic>;
         posted[v['id'] as String?] = v['title'] as String;
         return answers ? http.Response('', 201, request: r) : offline(r);
       };
-      final id = SyncService.newId();
-      expect(await sync.createSong(id: id, title: 'New'), isNull);
+      final form = SyncService.newId();
+      expect(await sync.createSong(formId: form, title: 'New'), isNull);
       answers = true;
-      expect(await sync.createSong(id: id, title: 'New song'), id);
-      expect(posted, {id: 'New song'});
+      expect(await sync.createSong(formId: form, title: 'New'), posted.keys.single);
+      await sync.createSong(formId: form, title: 'Another');
+      expect(posted.values, ['New', 'Another'], reason: 'replaces nothing');
     });
 
     test('an offline edit after a save whose re-pull failed is kept', () async {

@@ -357,19 +357,22 @@ class SyncService {
   }
 
   /// Adds a row and re-pulls its cache. Returns the row's id, null on failure.
-  /// [id] belongs to the open form: when the reply to a first try got lost,
-  /// pressing the button again updates that row instead of adding another.
+  /// [formId] belongs to the open form: when the reply to a first try got lost,
+  /// sending the same again can't add another. Different text is a new row, so
+  /// it never replaces the first.
   Future<String?> _create(
     String label,
     String table,
-    String id,
+    String formId,
     Map<String, dynamic> Function(String uid) row,
     Future<void> Function() resync,
   ) async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
     return _guard(label, () async {
-      await supabase.from(table).upsert({'id': id, ...row(user.id)});
+      final values = row(user.id);
+      final id = const Uuid().v5(formId, jsonEncode(values));
+      await supabase.from(table).upsert({'id': id, ...values});
       await _guard('$label re-pull', () => _serial(resync));
       return id;
     });
@@ -583,12 +586,12 @@ class SyncService {
   /// Leader-only — insert a new announcement and re-sync the feed.
   /// Returns the new row id on success, null on failure.
   Future<String?> postAnnouncement({
-    required String id,
+    required String formId,
     required String title,
     required String body,
     bool pinned = false,
   }) {
-    return _create('Post announcement', 'announcements', id, (uid) => {
+    return _create('Post announcement', 'announcements', formId, (uid) => {
       'author_id': uid,
       'title': title,
       'body': body,
@@ -611,12 +614,12 @@ class SyncService {
 
   // ── Devotions (leader writes) ──────────────────────────────────────
   Future<String?> postDevotion({
-    required String id,
+    required String formId,
     required String title,
     required String body,
     String? scriptureRef,
   }) {
-    return _create('Post devotion', 'devotions', id, (uid) => {
+    return _create('Post devotion', 'devotions', formId, (uid) => {
       'author_id': uid,
       'title': title,
       'body': body,
@@ -630,7 +633,7 @@ class SyncService {
 
   // ── Songs (leader writes) ──────────────────────────────────────────
   Future<String?> createSong({
-    required String id,
+    required String formId,
     required String title,
     String? artist,
     String? originalKey,
@@ -639,7 +642,7 @@ class SyncService {
     String chordproBody = '',
     String? referenceUrl,
   }) {
-    return _create('Create song', 'songs', id, (uid) => {
+    return _create('Create song', 'songs', formId, (uid) => {
       'created_by': uid,
       'title': title,
       if (artist != null && artist.isNotEmpty) 'artist': artist,
@@ -711,12 +714,12 @@ class SyncService {
 
   // ── Setlists (leader writes) ───────────────────────────────────────
   Future<String?> createSetlist({
-    required String id,
+    required String formId,
     required DateTime serviceDate,
     String? theme,
     String? notes,
   }) {
-    return _create('Create setlist', 'setlists', id, (uid) => {
+    return _create('Create setlist', 'setlists', formId, (uid) => {
       'service_date': ymd(serviceDate),
       if (theme != null && theme.isNotEmpty) 'theme': theme,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
