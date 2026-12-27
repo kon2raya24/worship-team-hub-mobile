@@ -217,6 +217,10 @@ class ChordPro {
         .contains(pc);
   }
 
+  // The root or the bass note, not the b in m7b5.
+  static final _flatNote = RegExp(r'(^|/)[A-G][b♭]');
+  static final _sharpNote = RegExp(r'(^|/)[A-G][#♯]');
+
   static bool _shouldPreferFlats(ParsedSong song) {
     final key = song.directives['key'] ?? '';
     if (_flatKeys.contains(key)) return true;
@@ -227,8 +231,8 @@ class ChordPro {
       for (final line in sec.lines) {
         for (final seg in line.segments) {
           final c = seg.chord ?? '';
-          if (c.contains('b') || c.contains('♭')) flats++;
-          if (c.contains('#') || c.contains('♯')) sharps++;
+          if (_flatNote.hasMatch(c)) flats++;
+          if (_sharpNote.hasMatch(c)) sharps++;
         }
       }
     }

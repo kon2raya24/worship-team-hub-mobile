@@ -17,7 +17,10 @@ void main() {
             const MethodChannel('dexterous.com/flutter/local_notifications'),
             (call) async {
       await Future<void>.delayed(const Duration(milliseconds: 2));
-      if (call.method.startsWith('cancelAll')) pending.clear();
+      if (call.method == 'pendingNotificationRequests') {
+        return [for (final id in pending) {'id': id}];
+      }
+      if (call.method == 'cancel') pending.remove((call.arguments as Map)['id']);
       if (call.method == 'zonedSchedule') {
         pending.add((call.arguments as Map)['id'] as int);
       }
@@ -36,5 +39,15 @@ void main() {
     final stale = ReminderService.sync([on(7), on(14)], 'u');
     await Future.wait([stale, ReminderService.sync([on(7)], 'u')]);
     expect(pending, hasLength(1));
+
+    // Due but not shown yet (Android can be minutes late): a sync in between
+    // must leave it alone.
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final late = tomorrow.year * 10000 + tomorrow.month * 100 + tomorrow.day;
+    pending.add(late);
+    await ReminderService.sync([on(1), on(7)], 'u');
+    expect(pending, contains(late));
+    await ReminderService.sync([on(7)], 'u');
+    expect(pending, isNot(contains(late)));
   });
 }

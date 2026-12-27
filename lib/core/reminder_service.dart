@@ -7,6 +7,9 @@ import '../data/db/app_db.dart';
 /// One "you're serving tomorrow" notification.
 typedef Reminder = ({int id, DateTime at, String body});
 
+int _idFor(DateTime serviceDate) =>
+    serviceDate.year * 10000 + serviceDate.month * 100 + serviceDate.day;
+
 /// Reminders for [userId]'s upcoming services: one per service date, at
 /// 18:00 local the evening before, listing every role they hold that day.
 /// Past reminder times are skipped.
@@ -23,7 +26,7 @@ List<Reminder> reminderPlan(
   return [
     for (final MapEntry(key: d, value: roles) in rolesByDate.entries)
       if (DateTime(d.year, d.month, d.day - 1, 18) case final at when at.isAfter(now))
-        (id: d.year * 10000 + d.month * 100 + d.day, at: at, body: roles.join(', ')),
+        (id: _idFor(d), at: at, body: roles.join(', ')),
   ];
 }
 
@@ -53,14 +56,22 @@ class ReminderService {
     _ready = true;
   }
 
-  /// Replaces all pending reminders with [reminderPlan] for [userId].
+  /// Makes the pending reminders match [reminderPlan] for [userId].
   static Future<void> sync(List<UpcomingAssignment> assignments, String userId) =>
       _serial(() => _sync(assignments, userId));
 
   static Future<void> _sync(List<UpcomingAssignment> assignments, String userId) async {
     try {
       await _init();
-      await _plugin.cancelAllPendingNotifications();
+      // Only cancel dates [userId] no longer serves on. Android may show a
+      // reminder some minutes late, and by then it has left the plan.
+      final serving = {
+        for (final a in assignments)
+          if (a.assignment.userId == userId) _idFor(a.assignment.serviceDate),
+      };
+      for (final p in await _plugin.pendingNotificationRequests()) {
+        if (!serving.contains(p.id)) await _plugin.cancel(id: p.id);
+      }
       for (final r in reminderPlan(assignments, userId, DateTime.now())) {
         await _plugin.zonedSchedule(
           id: r.id,

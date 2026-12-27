@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+import 'package:uuid/uuid.dart';
 
 import '../../core/supabase_client.dart';
 import '../../features/auth/auth_errors.dart';
@@ -51,6 +52,7 @@ class PendingWrite {
       : table = j['table'] as String,
         kind = j['kind'] as String,
         values = j['values'] as Map<String, dynamic>?,
+        owner = j['owner'] as String?,
         match = (j['match'] as Map<String, dynamic>).cast<String, Object>();
 
   final String table;
@@ -58,8 +60,11 @@ class PendingWrite {
   final Map<String, dynamic>? values;
   final Map<String, Object> match; // column → value, ANDed as .eq filters
 
+  /// Who made it. Phones get shared: it must only be sent under their login.
+  String? owner;
+
   Map<String, dynamic> toJson() =>
-      {'table': table, 'kind': kind, 'values': values, 'match': match};
+      {'table': table, 'kind': kind, 'values': values, 'match': match, 'owner': owner};
 
   Future<void> run() async {
     final t = supabase.from(table);
@@ -71,6 +76,14 @@ class PendingWrite {
     for (final e in match.entries) {
       q = q.eq(e.key, e.value);
     }
+    if (kind == 'update' && match.containsKey('id')) {
+      // An update that finds no row (deleted, or not allowed) isn't an error
+      // to the server, but the edit is lost all the same.
+      if ((await q.select('id') as List).isEmpty) {
+        throw const PostgrestException(message: 'No row updated', code: 'PGRST116');
+      }
+      return;
+    }
     await q;
   }
 }
@@ -79,7 +92,7 @@ class PendingWrite {
 /// Last-write-wins; the local cache is treated as a read-through mirror.
 class SyncService {
   SyncService(this._db, {required this.offlineUserId}) {
-    _loadQueue().then((q) => pendingCount.value = q.length);
+    _loadQueue().then(_count);
   }
 
   final AppDb _db;
@@ -87,6 +100,9 @@ class SyncService {
 
   /// Writes made offline, waiting to be sent. Shown in the offline banner.
   final ValueNotifier<int> pendingCount = ValueNotifier(0);
+
+  /// How many offline writes the server has turned down since launch.
+  final ValueNotifier<int> rejectedCount = ValueNotifier(0);
 
   /// How and when the last full sync ended, whoever started it (launch, pull,
   /// resume, reconnect). Shown in the home screen's badge.
@@ -120,7 +136,7 @@ class SyncService {
     try {
       await _serial(_flushQueue);
       // Pulling now would overwrite the local copy of edits not sent yet.
-      if ((await _loadQueue()).isNotEmpty) return SyncResult.failed;
+      if (await _hasUnsent()) return SyncResult.failed;
       await _serial(() => Future.wait([
             _syncSongs(),
             _syncSetlistsAndJoins(),
@@ -339,34 +355,58 @@ class SyncService {
   Future<void> _saveQueue(List<PendingWrite> q) async {
     await (await SharedPreferences.getInstance())
         .setString(_kQueue, jsonEncode([for (final w in q) w.toJson()]));
-    pendingCount.value = q.length;
+    await _count(q);
   }
+
+  /// The signed-in person's part of [q]; someone else's waits for their login.
+  Future<List<PendingWrite>> _mine(List<PendingWrite> q) async {
+    final uid = await _userId();
+    return [for (final w in q) if (w.owner == null || w.owner == uid) w];
+  }
+
+  Future<bool> _hasUnsent() async => (await _mine(await _loadQueue())).isNotEmpty;
+
+  Future<void> _count(List<PendingWrite> q) async =>
+      pendingCount.value = (await _mine(q)).length;
 
   /// Sends queued writes in order. Stops at the first temporary failure
   /// (the rest stay queued); a write the server rejects (RLS, row since deleted)
   /// is dropped so it can't block the queue forever.
   Future<void> _flushQueue() async {
     final q = await _loadQueue();
+    await _count(q); // someone else may have signed in since
     if (q.isEmpty || !_hasSession) return;
-    while (q.isNotEmpty) {
+    for (final w in await _mine(q)) {
       try {
-        await q.first.run();
+        await w.run();
       } catch (e, st) {
         if (isRetryable(e)) break;
-        // ponytail: rejected offline writes are only logged. Surface them to
-        // the user if teams report "my offline edit vanished".
-        if (kDebugMode) debugPrint('Dropped queued ${q.first.toJson()}: $e\n$st');
+        if (kDebugMode) debugPrint('Dropped queued ${w.toJson()}: $e\n$st');
+        // Already there: an earlier try got through but its reply was lost.
+        if (!(e is PostgrestException && e.code == '23505')) rejectedCount.value++;
       }
-      q.removeAt(0);
+      q.remove(w);
       await _saveQueue(q);
     }
+  }
+
+  /// Shows a queued delete right away. Local tables and key columns carry the
+  /// server's names.
+  Future<void> _deleteLocally(PendingWrite w) async {
+    await _db.customUpdate(
+      'DELETE FROM ${w.table} WHERE ${w.match.keys.map((c) => '$c = ?').join(' AND ')}',
+      variables: [for (final v in w.match.values) Variable(v)],
+      updates: {_db.allTables.firstWhere((t) => t.actualTableName == w.table)},
+      updateKind: UpdateKind.delete,
+    );
   }
 
   /// Sends [writes] in order, then re-pulls the affected cache. Offline (no
   /// session, or a network failure part-way) the remaining writes are queued
   /// for the next sync and this still returns true — the change is saved.
   /// False only when the server rejects the write. [applyLocally] mirrors a
-  /// queued write into the cache, for screens that build the next edit from it.
+  /// queued insert or update into the cache, so it shows and the next edit
+  /// starts from it.
   Future<bool> _send(
     String label,
     List<PendingWrite> writes,
@@ -376,7 +416,7 @@ class SyncService {
     var i = 0;
     if (_hasSession) {
       await _serial(_flushQueue); // keep queued writes ahead of this one
-      if ((await _loadQueue()).isEmpty) {
+      if (!await _hasUnsent()) {
         try {
           for (; i < writes.length; i++) {
             await writes[i].run();
@@ -396,28 +436,44 @@ class SyncService {
       }
     }
     final rest = writes.sublist(i);
+    final uid = await _userId();
     await _serial(() async {
-      await _saveQueue([...await _loadQueue(), ...rest]);
+      await _saveQueue([...await _loadQueue(), for (final w in rest) w..owner = uid]);
+      for (final w in rest) {
+        if (w.kind == 'delete') await _deleteLocally(w);
+      }
       await applyLocally?.call();
     });
     return true;
   }
 
-  /// Before sign-out: send what we can, then drop the rest — queued writes
-  /// must never replay under the next account's session.
+  /// Before sign-out: send what we can, then drop the rest of this person's
+  /// writes.
   Future<void> flushAndClearQueue() => _serial(() async {
         await _flushQueue();
-        await _saveQueue([]);
+        final q = await _loadQueue();
+        final mine = await _mine(q);
+        await _saveQueue([for (final w in q) if (!mine.contains(w)) w]);
       });
 
   Future<String?> _userId() async =>
       supabase.auth.currentUser?.id ?? await offlineUserId();
 
+  /// Queued inserts carry their own id, so sending one twice can't post it
+  /// twice, and it can be deleted again before it was ever sent.
+  static String _newId() => const Uuid().v4();
+
+  Future<String?> _nameOf(String uid) async =>
+      (await _db.watchProfile(uid).first)?.displayName;
+
   /// Toggle "answered" on a prayer request. Author or leader per web RLS.
   Future<bool> setPrayerAnswered(String id, bool answered) => _send(
       'Set prayer answered',
       [PendingWrite.update('prayer_requests', {'is_answered': answered}, {'id': id})],
-      _syncPrayerRequests);
+      _syncPrayerRequests,
+      applyLocally: () =>
+          (_db.update(_db.prayerRequests)..where((t) => t.id.equals(id)))
+              .write(PrayerRequestsCompanion(isAnswered: Value(answered))));
 
   /// Delete a prayer request. Author or leader per web RLS.
   Future<bool> deletePrayerRequest(String id) => _send('Delete prayer',
@@ -426,10 +482,23 @@ class SyncService {
   Future<bool> postPrayerRequest(String body) async {
     final uid = await _userId();
     if (uid == null) return false;
+    final id = _newId();
     return _send(
         'Post prayer',
-        [PendingWrite.insert('prayer_requests', {'author_id': uid, 'body': body})],
-        _syncPrayerRequests);
+        [
+          PendingWrite.insert(
+              'prayer_requests', {'id': id, 'author_id': uid, 'body': body}),
+        ],
+        _syncPrayerRequests,
+        applyLocally: () async => _db.into(_db.prayerRequests).insert(
+              PrayerRequestsCompanion.insert(
+                id: id,
+                authorId: Value(uid),
+                authorName: Value(await _nameOf(uid)),
+                body: body,
+                createdAt: DateTime.now(),
+              ),
+            ));
   }
 
   /// Leader-only — insert a new announcement and re-sync the feed.
@@ -461,7 +530,10 @@ class SyncService {
   Future<bool> togglePinAnnouncement(String id, bool pinned) => _send(
       'Toggle pin',
       [PendingWrite.update('announcements', {'pinned': pinned}, {'id': id})],
-      _syncAnnouncements);
+      _syncAnnouncements,
+      applyLocally: () =>
+          (_db.update(_db.announcements)..where((t) => t.id.equals(id)))
+              .write(AnnouncementsCompanion(pinned: Value(pinned))));
 
   /// Delete an announcement. Leader-only via RLS.
   Future<bool> deleteAnnouncement(String id) => _send('Delete announcement',
@@ -712,17 +784,28 @@ class SyncService {
     required DateTime serviceDate,
     required String userId,
     required String role,
-  }) =>
-      _send(
+  }) {
+    final id = _newId();
+    return _send(
           'Assign schedule',
           [
             PendingWrite.insert('schedule_assignments', {
+              'id': id,
               'service_date': ymd(serviceDate),
               'user_id': userId,
               'role': role,
             }),
           ],
-          _syncProfilesAndSchedule);
+          _syncProfilesAndSchedule,
+          applyLocally: () => _db.into(_db.scheduleAssignments).insert(
+                ScheduleAssignmentsCompanion.insert(
+                  id: id,
+                  serviceDate: serviceDate,
+                  userId: userId,
+                  role: role,
+                ),
+              ));
+  }
 
   Future<bool> unassignSchedule(String id) => _send('Unassign',
       [PendingWrite.delete('schedule_assignments', {'id': id})],
@@ -732,7 +815,7 @@ class SyncService {
   /// Pulls every note for one song. Called on-demand when the song detail
   /// screen opens; not part of the global startup sync (would scale badly).
   Future<void> syncSongNotes(String songId) async {
-    if (!_hasSession) return;
+    if (!_hasSession || await _hasUnsent()) return;
     try {
       final rows = await supabase
           .from('song_notes')
@@ -762,13 +845,24 @@ class SyncService {
   Future<bool> postSongNote(String songId, String body) async {
     final uid = await _userId();
     if (uid == null) return false;
+    final id = _newId();
     return _send(
         'Post song note',
         [
-          PendingWrite.insert(
-              'song_notes', {'song_id': songId, 'author_id': uid, 'body': body}),
+          PendingWrite.insert('song_notes',
+              {'id': id, 'song_id': songId, 'author_id': uid, 'body': body}),
         ],
-        () => syncSongNotes(songId));
+        () => syncSongNotes(songId),
+        applyLocally: () async => _db.into(_db.songNotes).insert(
+              SongNotesCompanion.insert(
+                id: id,
+                songId: songId,
+                authorId: Value(uid),
+                authorName: Value(await _nameOf(uid)),
+                body: body,
+                createdAt: DateTime.now(),
+              ),
+            ));
   }
 
   Future<bool> deleteSongNote(String songId, String id) => _send(
@@ -806,7 +900,10 @@ class SyncService {
             'instruments': ?instruments,
           }, {'id': uid}),
         ],
-        _syncProfilesAndSchedule);
+        _syncProfilesAndSchedule,
+        applyLocally: () =>
+            (_db.update(_db.profiles)..where((t) => t.id.equals(uid)))
+                .write(ProfilesCompanion(displayName: Value(displayName))));
   }
 
   /// Leader-only bulk insert. Returns (added, skipped) on success or null
@@ -852,7 +949,10 @@ class SyncService {
   Future<bool> setMemberRole(String userId, String role) => _send(
       'Set member role',
       [PendingWrite.update('profiles', {'role': role}, {'id': userId})],
-      _syncProfilesAndSchedule);
+      _syncProfilesAndSchedule,
+      applyLocally: () =>
+          (_db.update(_db.profiles)..where((t) => t.id.equals(userId)))
+              .write(ProfilesCompanion(role: Value(role))));
 }
 
 enum SyncResult { ok, skipped, failed }

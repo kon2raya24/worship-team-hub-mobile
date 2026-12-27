@@ -42,6 +42,9 @@ dependencies:
   # Date utils
   intl: ^0.20.3
 
+  # Ids for posts made offline
+  uuid: ^4.7.0
+
   # External URL handling
   url_launcher: ^6.3.1
 
@@ -83,6 +86,9 @@ dev_dependencies:
   # Code generation
   build_runner: ^2.17.1
   drift_dev: ^2.35.2
+
+  # A fake server for the offline queue tests
+  http: ^1.2.0
 
   # Launcher icon generator
   flutter_launcher_icons: ^0.14.1

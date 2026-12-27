@@ -41,6 +41,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   static const _pollInterval = Duration(seconds: 30);
 
   Timer? _pollTimer;
+  late final _rejected = ref.read(syncServiceProvider).rejectedCount;
   DateTime _day = startOfToday();
 
   @override
@@ -61,6 +62,16 @@ class _HomeShellState extends ConsumerState<HomeShell>
       final list = next.value;
       if (uid != null && list != null) unawaited(ReminderService.sync(list, uid));
     }, fireImmediately: true);
+    _rejected.addListener(_showRejected);
+  }
+
+  void _showRejected() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      duration: Duration(seconds: 8),
+      content: Text("A change you made offline couldn't be saved. Someone may "
+          'have changed or removed it since.'),
+    ));
   }
 
   void _registerPush() {
@@ -72,6 +83,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
+    _rejected.removeListener(_showRejected);
     super.dispose();
   }
 

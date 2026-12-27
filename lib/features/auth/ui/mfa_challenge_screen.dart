@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/push_service.dart';
+import '../../../core/reminder_service.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/theme.dart';
 import '../auth_provider.dart';
@@ -78,6 +80,8 @@ class _MfaChallengeScreenState extends ConsumerState<MfaChallengeScreen> {
   }
 
   Future<void> _signOut() async {
+    await PushService.unregister();
+    await ReminderService.clear();
     await supabase.auth.signOut();
   }
 
