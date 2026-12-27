@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/env.dart';
+import 'core/quiet_limit.dart';
 import 'features/auth/biometric_service.dart' show sharedPrefsProvider;
 
 /// Background isolate handler. Notification messages are displayed by the OS
@@ -31,8 +32,9 @@ Future<void> main() async {
     url: Env.supabaseUrl,
     publishableKey: Env.supabaseAnonKey,
     debug: false,
-    // Without a limit, one reply that never comes holds up every later save.
-    postgrestOptions: const PostgrestClientOptions(requestTimeout: Duration(seconds: 20)),
+    httpClient: QuietLimitClient(),
+    // The app polls every 30 seconds; built-in retries only keep a save waiting.
+    postgrestOptions: const PostgrestClientOptions(retryCount: 0),
   );
 
   // Warm up the low-latency audio engine (metronome + backing track) at launch

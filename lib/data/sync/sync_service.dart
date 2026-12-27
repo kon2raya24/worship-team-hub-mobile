@@ -375,8 +375,8 @@ class SyncService {
     });
   }
 
-  /// A server write followed by a re-pull of the affected cache. False on any
-  /// failure (including the re-pull).
+  /// A server write followed by a re-pull of the affected cache. False if the
+  /// write fails.
   Future<bool> _write(
     String label,
     Future<void> Function() op,
@@ -384,7 +384,7 @@ class SyncService {
   ) async =>
       await _guard(label, () async {
         await op();
-        await _serial(resync);
+        await _guard('$label re-pull', () => _serial(resync));
         return true;
       }) ??
       false;
@@ -743,13 +743,14 @@ class SyncService {
             .order('position', ascending: false)
             .limit(1);
         final pos = last.isEmpty ? 1 : (last.first['position'] as int) + 1;
-        await supabase.from('setlist_songs').insert({
+        // Already there when the reply to a first try got lost.
+        await supabase.from('setlist_songs').upsert({
           'setlist_id': setlistId,
           'song_id': songId,
           'position': pos,
           if (playedInKey != null && playedInKey.isNotEmpty)
             'played_in_key': playedInKey,
-        });
+        }, ignoreDuplicates: true);
       }, _syncSetlistsAndJoins);
 
   Future<bool> removeSongFromSetlist(String setlistId, String songId) =>
@@ -966,7 +967,7 @@ class SyncService {
 
   /// Leader-only bulk insert. Returns (added, skipped) on success or null
   /// on failure. Skips by case-insensitive title match when [skipExisting]
-  /// is true.
+  /// is true. Each row brings its own id, so a repeat can't add it twice.
   Future<({int added, int skipped})?> bulkInsertSongs(
     List<Map<String, dynamic>> rows, {
     bool skipExisting = true,
@@ -996,9 +997,9 @@ class SyncService {
         final stamped = toInsert
             .map((r) => {...r, 'created_by': user.id})
             .toList();
-        await supabase.from('songs').insert(stamped);
+        await supabase.from('songs').upsert(stamped, ignoreDuplicates: true);
       }
-      await _serial(_syncSongs);
+      await _guard('Bulk insert re-pull', () => _serial(_syncSongs));
       return (added: toInsert.length, skipped: skipped);
     });
   }

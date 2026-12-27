@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/theme.dart';
 import '../../../data/sync/sync_service.dart';
@@ -18,6 +19,7 @@ class SongImportScreen extends ConsumerStatefulWidget {
 
 class _SongImportScreenState extends ConsumerState<SongImportScreen> {
   final _input = TextEditingController();
+  var _importId = SyncService.newId();
   bool _autoConvert = true;
   bool _skipExisting = true;
   bool _busy = false;
@@ -70,16 +72,20 @@ class _SongImportScreenState extends ConsumerState<SongImportScreen> {
       return;
     }
 
-    final rows = parsed
-        .map((p) => {
-              'title': (p.title ?? '').trim().isEmpty ? 'Untitled' : p.title!.trim(),
-              if (p.artist != null) 'artist': p.artist,
-              if (p.originalKey != null) 'original_key': p.originalKey,
-              if (p.bpm != null) 'bpm': p.bpm,
-              'chordpro_body': p.body,
-              'tags': const ['imported'],
-            })
-        .toList();
+    // The same paste gets the same ids until it's in, so pressing Import again
+    // after a lost reply can't add the songs twice.
+    final rows = [
+      for (final (i, p) in parsed.indexed)
+        {
+          'id': const Uuid().v5(_importId, '$i ${p.title} ${p.body}'),
+          'title': (p.title ?? '').trim().isEmpty ? 'Untitled' : p.title!.trim(),
+          if (p.artist != null) 'artist': p.artist,
+          if (p.originalKey != null) 'original_key': p.originalKey,
+          if (p.bpm != null) 'bpm': p.bpm,
+          'chordpro_body': p.body,
+          'tags': const ['imported'],
+        },
+    ];
 
     final result = await ref
         .read(syncServiceProvider)
@@ -97,6 +103,7 @@ class _SongImportScreenState extends ConsumerState<SongImportScreen> {
       _info = 'Added ${result.added} song${result.added == 1 ? "" : "s"}'
           '${result.skipped > 0 ? " · skipped ${result.skipped} duplicate${result.skipped == 1 ? "" : "s"}" : ""}.';
       if (result.added > 0) _input.clear();
+      _importId = SyncService.newId();
     });
   }
 

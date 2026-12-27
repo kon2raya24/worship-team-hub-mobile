@@ -222,6 +222,21 @@ void main() {
       expect(row['title'], 'Mine');
     });
 
+    test('a setlist song or import is safe to send again', () async {
+      final prefer = <String?>[];
+      reply = (r) {
+        prefer.add(r.headers['prefer']);
+        return http.Response('', 201, request: r);
+      };
+      songs = (r) => r.method == 'POST' ? reply(r) : offline(r); // the re-pull
+      expect(await sync.addSongToSetlist('l', 's'), isTrue);
+      final row = {'id': SyncService.newId(), 'title': 'A'};
+      final done = await sync.bulkInsertSongs([row], skipExisting: false);
+      expect(done, (added: 1, skipped: 0));
+      expect(prefer, everyElement(contains('ignore-duplicates')));
+      expect(prefer, hasLength(2));
+    });
+
     test('adding a song again after a lost reply makes one song', () async {
       final posted = <String?, String>{};
       var answers = false;
