@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -17,6 +19,7 @@ void main() {
   String? offlineUser;
   final sent = <String>[];
   var reply = (http.Request r) => http.Response('[]', 200, request: r);
+  http.Response Function(http.Request)? songs; // answers reads of songs too
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -25,6 +28,7 @@ void main() {
       publishableKey: 'k',
       debug: false,
       httpClient: MockClient((r) async {
+        if (songs != null && r.url.path.endsWith('/songs')) return songs!(r);
         if (r.method != 'GET' && r.url.path.contains('/rest/')) {
           sent.add('${r.method} ${r.url.pathSegments.last}');
           return reply(r);
@@ -125,21 +129,87 @@ void main() {
     expect(sync.pendingCount.value, 0);
   });
 
-  test("a queued song edit can't undo a later one", () async {
-    await db.replaceAll(db.songs, [
-      SongsCompanion.insert(id: 's', title: 'S', updatedAt: DateTime.utc(2026, 5, 1, 9)),
-    ]);
-    final checks = <String?>[];
-    reply = (r) => throw http.ClientException('offline');
-    await sync.updateSong(id: 's', title: 'First');
-    await sync.updateSong(id: 's', title: 'Second');
-    reply = (r) {
-      checks.add(r.url.queryParameters['updated_at']);
-      return http.Response('[{"id":"s"}]', 200, request: r);
-    };
-    await sync.syncAll();
-    expect(checks.first, 'lt.2026-05-01T09:00:01.000Z');
-    // The second edit builds on the first, so it expects the first's time.
-    expect(DateTime.parse(checks[1]!.substring(3)).isAfter(DateTime(2026, 12)), isTrue);
+  group('song edits and the server\'s newer version', () {
+    late Map<String, String> row; // the song on the server
+    var loseReply = false;
+
+    setUp(() async {
+      sent.clear();
+      loseReply = false;
+      row = {'id': 's', 'title': 'S', 'updated_at': '2026-05-01T09:00:00.250Z'};
+      await db.replaceAll(db.songs, [
+        SongsCompanion.insert(id: 's', title: 'S', updatedAt: DateTime.utc(2026, 5, 1, 9)),
+      ]);
+    });
+
+    tearDown(() => songs = null);
+
+    http.Response offline(http.Request r) => throw http.ClientException('offline');
+    http.Response server(http.Request r) {
+      final at = DateTime.parse(row['updated_at']!);
+      final hit = (r.url.queryParametersAll['updated_at'] ?? []).every((f) {
+        final dot = f.indexOf('.');
+        final t = DateTime.parse(f.substring(dot + 1));
+        return switch (f.substring(0, dot)) {
+          'lt' => at.isBefore(t),
+          'gte' => !at.isBefore(t),
+          _ => at.isAtSameMomentAs(t),
+        };
+      });
+      if (r.method == 'PATCH' && hit) {
+        final v = jsonDecode(r.body) as Map<String, dynamic>;
+        row = {...row, 'title': v['title'] as String, 'updated_at': v['updated_at'] as String};
+        if (loseReply) throw http.ClientException('reply lost');
+      } else if (r.method != 'PATCH' && !r.url.queryParameters.containsKey('id')) {
+        return offline(r); // the re-pull never gets through
+      }
+      return http.Response(hit ? '[{"id":"s"}]' : '[]', 200, request: r);
+    }
+
+    test('two offline edits both go through', () async {
+      songs = offline;
+      await sync.updateSong(id: 's', title: 'First');
+      await sync.updateSong(id: 's', title: 'Second');
+      final before = sync.rejectedCount.value;
+      songs = server;
+      await sync.syncAll();
+      expect(row['title'], 'Second');
+      expect(sync.rejectedCount.value, before);
+    });
+
+    test("two offline edits don't undo a teammate's", () async {
+      songs = offline;
+      await sync.updateSong(id: 's', title: 'First');
+      await sync.updateSong(id: 's', title: 'Second');
+      row = {...row, 'title': 'Teammate', 'updated_at': '2026-06-01T09:00:00Z'};
+      songs = server;
+      await sync.syncAll();
+      expect(row['title'], 'Teammate');
+      expect(sync.pendingCount.value, 0);
+    });
+
+    test('an offline edit after a save whose re-pull failed is kept', () async {
+      songs = server;
+      await sync.updateSong(id: 's', title: 'Online');
+      expect((await db.watchSong('s').first)!.title, 'Online');
+      songs = offline;
+      await sync.updateSong(id: 's', title: 'Offline');
+      songs = server;
+      await sync.syncAll();
+      expect(row['title'], 'Offline');
+    });
+
+    test('an edit whose reply was lost is not reported as unsaved', () async {
+      final before = sync.rejectedCount.value;
+      songs = server;
+      loseReply = true;
+      await sync.updateSong(id: 's', title: 'Saved');
+      expect(sync.pendingCount.value, 1);
+      loseReply = false;
+      await sync.syncAll();
+      expect(sync.pendingCount.value, 0);
+      expect(row['title'], 'Saved');
+      expect(sync.rejectedCount.value, before);
+    });
   });
 }

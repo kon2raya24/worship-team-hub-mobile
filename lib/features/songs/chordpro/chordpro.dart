@@ -73,6 +73,8 @@ class ChordPro {
     final sections = <Section>[];
     String? currentLabel;
     var currentLines = <ChordLine>[];
+    var moved = 0; // by the last {transpose: N}, for the lines after it
+    String? headKey; // {key} as written, when a {transpose} at the top moved it
 
     void flush() {
       // Blank lines at a section's edges only pad the gap between sections.
@@ -112,12 +114,31 @@ class ChordPro {
           flush();
           continue;
         }
+        if (name == 'transpose') {
+          moved = int.tryParse(value) ?? 0;
+          final key = directives['key'];
+          final hasChords = sections.isNotEmpty || currentLines.any((l) => !l.isBlank);
+          if (key != null && !hasChords) {
+            final to = transposeChord(key, moved, false);
+            directives['key'] = transposeChord(key, moved, keyPrefersFlats(to) ?? false);
+            headKey = key;
+          }
+          continue;
+        }
         // Metadata directive — record and don't render as a line.
         directives[name] = value;
         continue;
       }
 
-      currentLines.add(_parseLine(line));
+      final parsed = _parseLine(line);
+      if (moved != 0) {
+        final key = transposeChord(headKey ?? directives['key'] ?? '', moved, false);
+        final flats = keyPrefersFlats(key) ?? false;
+        for (final s in parsed.segments) {
+          s.chord = s.chord == null ? null : transposeChord(s.chord!, moved, flats);
+        }
+      }
+      currentLines.add(parsed);
     }
     flush();
 
@@ -300,9 +321,16 @@ class ChordPro {
     return (idx, chord.substring(i));
   }
 
-  /// The key a chart is written in: the song's own field, or the chart's {key}.
-  static String? chartKey(String? originalKey, String body) =>
-      (originalKey ?? '').isNotEmpty ? originalKey : parse(body).key;
+  static final _keyDirective = RegExp(r'\{\s*key\s*:\s*([^}]+?)\s*\}', caseSensitive: false);
+
+  /// The key a chart is heard in: the song's own field, or the chart's {key}.
+  /// A {transpose} at the top moves {key}, and a field that repeats it.
+  static String? chartKey(String? originalKey, String body) {
+    final written = _keyDirective.firstMatch(body)?.group(1);
+    return (originalKey ?? '').isNotEmpty && originalKey != written
+        ? originalKey
+        : parse(body).key;
+  }
 
   /// Semitone delta from [fromKey] to [toKey] (e.g. G → A = +2).
   /// Picks the closest direction (wraps -5..+6). Returns 0 if either key

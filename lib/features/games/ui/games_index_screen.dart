@@ -47,7 +47,7 @@ class GamesIndexScreen extends StatelessWidget {
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
                 // Padding, icon and gap, plus two lines of text at any size.
-                mainAxisExtent: 74 + MediaQuery.textScalerOf(context).scale(30),
+                mainAxisExtent: 74 + 2.5 * MediaQuery.textScalerOf(context).scale(12),
               ),
               children: [
                 _GameTile(

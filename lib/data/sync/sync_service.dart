@@ -64,8 +64,9 @@ class PendingWrite {
   /// Who made it. Phones get shared: it must only be sent under their login.
   String? owner;
 
-  /// For a queued edit: only apply it if the row's `updated_at` is still
-  /// before this, so it can't undo a change someone made in the meantime.
+  /// For a queued edit: only apply it if the row's `updated_at` is still in
+  /// the second before this (the version it was made on), so it can't undo a
+  /// change someone made in the meantime.
   String? rowBefore;
 
   Map<String, dynamic> toJson() => {
@@ -87,11 +88,24 @@ class PendingWrite {
     for (final e in match.entries) {
       q = q.eq(e.key, e.value);
     }
-    if (queued && rowBefore != null) q = q.lt('updated_at', rowBefore!);
+    final guarded = queued && rowBefore != null;
+    if (guarded) {
+      final from = DateTime.parse(rowBefore!).subtract(const Duration(seconds: 1));
+      q = q.gte('updated_at', from.toIso8601String()).lt('updated_at', rowBefore!);
+    }
     if (kind == 'update' && match.containsKey('id')) {
       // An update that finds no row (deleted, or not allowed) isn't an error
       // to the server, but the edit is lost all the same.
       if ((await q.select('id') as List).isEmpty) {
+        // Already there: an earlier try got through but its reply was lost.
+        if (guarded &&
+            (await t
+                    .select('id')
+                    .eq('id', match['id']!)
+                    .eq('updated_at', values!['updated_at'] as String))
+                .isNotEmpty) {
+          return;
+        }
         throw const PostgrestException(message: 'No row updated', code: 'PGRST116');
       }
       return;
@@ -419,8 +433,8 @@ class SyncService {
   /// session, or a network failure part-way) the remaining writes are queued
   /// for the next sync and this still returns true — the change is saved.
   /// False when the server rejects the write, or it can't be queued because
-  /// nobody is known to be signed in. [applyLocally] mirrors a
-  /// queued insert or update into the cache, so it shows and the next edit
+  /// nobody is known to be signed in. [applyLocally] mirrors an
+  /// insert or update into the cache, so it shows and the next edit
   /// starts from it.
   Future<bool> _send(
     String label,
@@ -445,6 +459,9 @@ class SyncService {
           }
         }
         if (i == writes.length) {
+          // First locally: the connection may drop before the re-pull, and the
+          // next edit starts from what the phone shows.
+          await _serial(() async => applyLocally?.call());
           await _guard('$label re-pull', () => _serial(resync));
           return true;
         }

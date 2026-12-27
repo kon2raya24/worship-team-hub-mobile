@@ -171,6 +171,26 @@ void main() {
     expect(ChordPro.chartKey('D', '{key: G}\n[G]la'), 'D');
   });
 
+  test('{transpose} moves only what follows it, and the setlist key counts it once', () {
+    String drawn(ParsedSong s) => [
+          for (final sec in s.sections)
+            for (final l in sec.lines)
+              for (final seg in l.segments) ?seg.chord,
+        ].join(' ');
+    expect(drawn(ChordPro.parse('{key: G}\n[G]a [C]b\n{transpose: 2}\n[G]c [C]d')), 'G C A D');
+    expect(
+      drawn(ChordPro.parse(
+          '{key: G}\n[G]a\n{transpose: 2}\n[G]b\n{transpose: 3}\n[G]c\n{transpose}\n[G]d')),
+      'G A Bb G',
+    );
+    const top = '{key: G}\n{transpose: 2}\n[G]a [C]b';
+    expect(ChordPro.chartKey('G', top), 'A');
+    expect(ChordPro.chartKey(null, top), 'A');
+    expect(ChordPro.chartKey('D', top), 'D'); // stored by hand: taken as is
+    final up = ChordPro.transpose(ChordPro.parse(top), 1, fallbackKey: 'G');
+    expect((drawn(up), up.key), ('Bb Eb', 'Bb'));
+  });
+
   test('sections keep their own label and drop blank lines at the edges', () {
     final song = ChordPro.parse(
       '{title: T}\n\n{start_of_verse: Verse 2}\n\n[G]one\n\ntwo\n\n{end_of_verse}\n\n{soc}\nla\n{eoc}\n',

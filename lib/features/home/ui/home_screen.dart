@@ -462,8 +462,10 @@ class _DashboardStats extends ConsumerWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        // Padding plus three lines of text, however large the text is set.
-        mainAxisExtent: 34 + MediaQuery.textScalerOf(context).scale(52),
+        // Padding plus three lines of text. Each size on its own: Android
+        // enlarges small text more than large.
+        mainAxisExtent: 34 +
+            1.45 * [9.0, 18.0, 10.0].map(MediaQuery.textScalerOf(context).scale).reduce((a, b) => a + b),
       ),
       children: [
         _StatCard(
