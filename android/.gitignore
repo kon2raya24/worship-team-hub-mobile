@@ -13,3 +13,4 @@ key.properties
 **/*.keystore
 **/*.jks
 recovery-password.txt
+dart-defines.json

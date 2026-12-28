@@ -1,0 +1,89 @@
+# Builds and signs the app when the version in pubspec.yaml changes on main, and
+# leaves it as a draft release. Phones are only told once someone publishes it.
+# "Run workflow" rebuilds the current version as a check, without a release if
+# that version already has one.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [pubspec.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# bash with pipefail, so a failed command in a pipe stops the build
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release
+
+env:
+  FLUTTER_VERSION: 3.47.2
+  # Certificate of the key in android/signing.tar.enc. Phones refuse any other.
+  SIGNER_SHA256: daf10fcc1afa8c87fb34bb4c30cf76833484b78fea30c272762f017efd9ff294
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+$/\1/p' pubspec.yaml)
+          test -n "$version"
+          count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"v$version\") | .id" | wc -l)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$count" -eq 0 ]; then echo "new=true"; else echo "new=false"; fi | tee -a "$GITHUB_OUTPUT"
+
+      - name: Install Flutter
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      - name: Test
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test
+
+      - name: Build and sign
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          RECOVERY_PASSWORD: ${{ secrets.SIGNING_RECOVERY_PASSWORD }}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 \
+            -in android/signing.tar.enc -pass env:RECOVERY_PASSWORD | tar -x -C android
+          unset RECOVERY_PASSWORD
+          flutter build apk --release --dart-define-from-file=android/dart-defines.json
+
+      - name: Check the signature
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
+          grep -q "SHA-256 digest: $SIGNER_SHA256" certs.txt
+
+      - name: Create a draft release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" build/app/outputs/flutter-apk/app-release.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "v$VERSION" --notes-file .github/release-notes.txt

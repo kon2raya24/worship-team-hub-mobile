@@ -1,0 +1,4 @@
+DON'T TAP UPDATE if you have 0.2.4 or older. Your phone will refuse to install it. Download app-release.apk from github.com/kon2raya24/worship-team-hub-mobile/releases in your browser, uninstall the app, then install the file and sign in.
+
+What's better:
+- (write what changed here before you publish)

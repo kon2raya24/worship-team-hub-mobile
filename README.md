@@ -76,8 +76,8 @@ Release builds are signed with the key named in `android/key.properties`.
 Without that file they fall back to the debug key. Phones refuse an update
 signed with a different key, so every public release must use the same one.
 
-The key, its passwords and `google-services.json` are in
-`android/signing.tar.enc`, encrypted (AES-256). On a new computer, put the
+The key, its passwords, `google-services.json` and the live database settings
+(`dart-defines.json`) are in `android/signing.tar.enc`, encrypted (AES-256). On a new computer, put the
 recovery password in a file outside this repo and run this from the project root:
 
 ```bash
@@ -86,17 +86,21 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 \
   | tar -x -C android
 ```
 
-Git ignores the three restored files. Never commit them or the recovery
+Then build with
+`flutter build apk --release --dart-define-from-file=android/dart-defines.json`.
+
+Git ignores the four restored files. Never commit them or the recovery
 password: this repo is public. 0.2.4 and older used a key that is lost, so those
 phones must uninstall the app once before installing 0.2.5 or newer.
 
 ### Publishing an update
 
-1. Raise both numbers of `version` in `pubspec.yaml` (`0.2.5+24` → `0.2.6+25`).
-2. Build the release APK with the same key (above).
-3. On GitHub, create a release tagged with that version (`v0.2.6`) and attach
-   the `.apk`. The app compares that tag with its own version: if they don't
-   match, people are never told, or are told again and again.
+1. Raise both numbers of `version` in `pubspec.yaml` (`0.2.5+24` → `0.2.6+25`)
+   and push to `main`.
+2. GitHub tests, builds and signs it (`.github/workflows/release.yml`, using the
+   `SIGNING_RECOVERY_PASSWORD` secret) and leaves a **draft** under Releases.
+3. Open the draft, write what changed and press **Publish release**. Only then
+   does the app tell people. The notes show in its update popup as plain text.
 
 ## Tests
 
