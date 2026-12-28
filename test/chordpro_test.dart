@@ -165,6 +165,13 @@ void main() {
     ], ['B7(b9)', 'C#m7b5', 'Dmaj7#11', 'Asus4', 'D2', 'Em7/A', 'A major']);
   });
 
+  test("a key's color: spellings and relative minors match, a fifth away is the next color", () {
+    expect(ChordPro.keyColor('Db'), ChordPro.keyColor('C#'));
+    expect(ChordPro.keyColor('Am'), ChordPro.keyColor('C'));
+    expect([for (final k in ['C', 'G', 'F', null]) ChordPro.keyColor(k)],
+        [0xFFC4A5FB, 0xFFE499DD, 0xFF98B3FF, 0xFFA19DB1]);
+  });
+
   test('chartKey falls back to the key written in the chart', () {
     expect(ChordPro.chartKey('', '{key: G}\n[G]la'), 'G');
     expect(ChordPro.chartKey(null, '{key: G}\n[G]la'), 'G');

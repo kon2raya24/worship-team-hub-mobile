@@ -14,7 +14,8 @@ import '../../../data/sync/sync_service.dart';
 import '../../auth/auth_provider.dart';
 import '../../schedule/roster.dart';
 import '../../schedule/ui/roster_widgets.dart';
-import '../../schedule/ui/schedule_screen.dart' show nextFourSundays, relativeDay;
+import '../../schedule/ui/schedule_screen.dart' show nextFourSundays;
+import 'service_hero.dart';
 
 /// Fires once per app session — keeps the OTA update check from running on
 /// every HomeScreen rebuild while still letting it run as soon as the user
@@ -71,6 +72,7 @@ class HomeScreen extends ConsumerWidget {
     final day = planned.firstOrNull ?? sunday;
     final team = sortRoster(schedule.where((a) => a.assignment.serviceDate == day));
     final services = [for (final s in setlists) if (s.serviceDate == day) s];
+    final last = ref.watch(pastSetlistsStreamProvider).value?.firstOrNull;
     final mine = [for (final a in team) if (a.assignment.userId == uid) a];
     final later = <DateTime, List<UpcomingAssignment>>{};
     for (final a in schedule) {
@@ -111,21 +113,27 @@ class HomeScreen extends ConsumerWidget {
               _OfflineBanner(pending: ref.read(syncServiceProvider).pendingCount),
               gap,
             ],
-            Text('$greeting, ${greetTarget.split(' ').first}',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 15)),
-            Text(
-              day == startOfToday()
+            ServiceHero(
+              greeting: '$greeting, ${greetTarget.split(' ').first}',
+              title: day == startOfToday()
                   ? 'Today'
                   : day == sunday
                       ? 'This Sunday'
                       : DateFormat('EEEE').format(day),
-              style: Sanctuary.display(fontSize: 30),
+              day: day,
+              services: services,
+              mine: mine,
+              isLeader: ref.watch(isLeaderProvider),
             ),
-            Text('${DateFormat('MMMM d').format(day)} · ${relativeDay(day)}',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 15)),
-            const SizedBox(height: 16),
-            if (mine.isNotEmpty) ...[AnswerCard(mine: mine), gap],
-            for (final s in services) ...[_ServiceCard(setlist: s), gap],
+            gap,
+            for (final (i, s) in services.indexed) ...[_ServiceCard(setlist: s, stage: i > 0), gap],
+            if (services.isEmpty && last != null) ...[
+              _ServiceCard(
+                  setlist: last,
+                  title: 'Last service, ${DateFormat('MMM d').format(last.serviceDate)}',
+                  stage: false),
+              gap,
+            ],
             if (ref.watch(isLeaderProvider))
               _NeedsAttention(needsAttention(nextFourSundays(DateTime.now()), setlists, schedule, away)),
             SectionCard(
@@ -186,9 +194,15 @@ class HomeScreen extends ConsumerWidget {
 
 /// One service's songs in the keys they'll be played in.
 class _ServiceCard extends ConsumerWidget {
-  const _ServiceCard({required this.setlist});
+  const _ServiceCard({required this.setlist, required this.stage, this.title});
 
   final SetlistRow setlist;
+
+  /// Instead of the setlist's theme.
+  final String? title;
+
+  /// Whether to offer the stage here; the first service has it at the top.
+  final bool stage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -196,7 +210,7 @@ class _ServiceCard extends ConsumerWidget {
     final songs = ref.watch(setlistSongsProvider(setlist.id)).value ?? const [];
     final theme = setlist.theme ?? '';
     return SectionCard(
-      title: theme.isEmpty ? 'Setlist' : theme,
+      title: title ?? (theme.isEmpty ? 'Setlist' : theme),
       action: TextButton(onPressed: () => context.push('/setlists/${setlist.id}'), child: const Text('Open')),
       children: [
         if (songs.isEmpty) Text('No songs yet.', style: TextStyle(color: cs.onSurfaceVariant)),
@@ -220,7 +234,7 @@ class _ServiceCard extends ConsumerWidget {
               ]),
             ),
           ),
-        if (songs.isNotEmpty) ...[
+        if (stage && songs.isNotEmpty) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => context.push('/perform/${setlist.id}'),

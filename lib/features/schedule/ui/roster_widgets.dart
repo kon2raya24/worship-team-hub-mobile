@@ -48,7 +48,7 @@ class RosterRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
-        Avatar(name: a.memberName),
+        Avatar(name: a.memberName, role: a.assignment.role),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -137,10 +137,18 @@ class _AnswerCardState extends ConsumerState<AnswerCard> {
             ),
           ])
         else
-          Row(children: [
-            Expanded(child: StatusMark(status)),
-            TextButton(onPressed: () => setState(() => _changing = true), child: const Text('Change')),
-          ]),
+          SizedBox(
+            width: double.infinity,
+            // Wraps, so large text moves the button down instead of splitting the word.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                StatusMark(status),
+                TextButton(onPressed: () => setState(() => _changing = true), child: const Text('Change')),
+              ],
+            ),
+          ),
       ]),
     );
   }

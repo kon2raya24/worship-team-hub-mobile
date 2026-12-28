@@ -2,15 +2,30 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// Someone's initials.
+/// Someone's initials, colored by part of the band when [role] is given, so a
+/// team reads at a glance. The role is always written beside it.
 class Avatar extends StatelessWidget {
-  const Avatar({super.key, required this.name});
+  const Avatar({super.key, required this.name, this.role = ''});
 
   final String name;
+  final String role;
+
+  static Color? _tone(BuildContext context, String role) {
+    final r = role.toLowerCase();
+    final color = r.contains('vocal')
+        ? Sanctuary.rose
+        : r.contains('guitar')
+            ? Sanctuary.teal
+            : r.contains('keys') || r.contains('drums')
+                ? Sanctuary.success
+                : null;
+    return color == null ? null : Sanctuary.tone(context, color);
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final tone = _tone(context, role);
     final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     final initials = [
       if (words.isNotEmpty) words.first.characters.first,
@@ -19,10 +34,10 @@ class Avatar extends StatelessWidget {
     return ExcludeSemantics(
       child: CircleAvatar(
         radius: 18,
-        backgroundColor: cs.secondaryContainer,
+        backgroundColor: tone?.withValues(alpha: 0.15) ?? cs.secondaryContainer,
         child: Text(initials,
             textScaler: TextScaler.noScaling,
-            style: TextStyle(color: cs.primary, fontSize: 13, fontWeight: FontWeight.w600)),
+            style: TextStyle(color: tone ?? cs.primary, fontSize: 13, fontWeight: FontWeight.w600)),
       ),
     );
   }

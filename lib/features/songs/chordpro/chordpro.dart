@@ -350,6 +350,21 @@ class ChordPro {
         : parse(body).key;
   }
 
+  // One color per key, in circle-of-fifths order from C, so keys that share
+  // most chords sit side by side. Mirrors `keyColor` on the website.
+  static const _fifths = [
+    0xFFC4A5FB, 0xFFE499DD, 0xFFF894B4, 0xFFFD9887, 0xFFF2A360, 0xFFD6B34F,
+    0xFFADC363, 0xFF79CE8C, 0xFF41D1BA, 0xFF32CDE3, 0xFF64C1FF, 0xFF98B3FF,
+  ];
+
+  /// A key's color, as ARGB. A minor key takes its relative major's; no key is gray.
+  static int keyColor(String? key) {
+    final p = _parseRoot(key ?? '');
+    if (p == null) return 0xFFA19DB1;
+    final minor = p.$2.startsWith('m') && !p.$2.startsWith('maj');
+    return _fifths[((p.$1 + (minor ? 3 : 0)) * 7) % 12];
+  }
+
   /// Semitone delta from [fromKey] to [toKey] (e.g. G → A = +2).
   /// Picks the closest direction (wraps -5..+6). Returns 0 if either key
   /// is null/empty/unrecognized.
