@@ -51,6 +51,7 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: cs.error,
+              foregroundColor: cs.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
@@ -260,11 +261,16 @@ class _DayTeam extends ConsumerWidget {
     final team = sortRoster((ref.watch(upcomingScheduleStreamProvider).value ?? const <UpcomingAssignment>[])
         .where((a) => a.assignment.serviceDate == date));
     if (team.isEmpty) return const SizedBox.shrink();
+    final away = ref.watch(awayStreamProvider).value ?? const <AwayRow>[];
     final uid = ref.watch(currentProfileProvider).value?.id;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: SectionCard(title: 'Serving that day', children: [
-        for (final a in team) RosterRow(a: a, isMe: a.assignment.userId == uid),
+        for (final a in team)
+          RosterRow(
+              a: a,
+              isMe: a.assignment.userId == uid,
+              away: isAway(away, a.assignment.userId, date)),
       ]),
     );
   }

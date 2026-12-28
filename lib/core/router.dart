@@ -119,7 +119,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'new',
-                    builder: (_, _) => const SetlistComposeScreen(),
+                    builder: (_, state) => SetlistComposeScreen(
+                        date: DateTime.tryParse(state.uri.queryParameters['date'] ?? '')),
                   ),
                   GoRoute(
                     path: ':id',

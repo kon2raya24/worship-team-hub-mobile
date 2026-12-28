@@ -72,15 +72,16 @@ class _SignOutDialogState extends ConsumerState<SignOutDialog> {
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: cs.error,
+            foregroundColor: cs.onError,
           ),
           onPressed: _busy ? null : _confirm,
           child: _busy
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: cs.onError,
                   ),
                 )
               : const Text('Sign out'),

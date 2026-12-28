@@ -61,6 +61,7 @@ class HomeScreen extends ConsumerWidget {
     final uid = profile?.id;
     final schedule = ref.watch(upcomingScheduleStreamProvider).value ?? const <UpcomingAssignment>[];
     final setlists = ref.watch(upcomingSetlistsStreamProvider).value ?? const <SetlistRow>[];
+    final away = ref.watch(awayStreamProvider).value ?? const <AwayRow>[];
     // The next day anything is planned for; with nothing planned, this Sunday.
     final sunday = nextFourSundays(DateTime.now()).first;
     final planned = [
@@ -125,14 +126,19 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             if (mine.isNotEmpty) ...[AnswerCard(mine: mine), gap],
             for (final s in services) ...[_ServiceCard(setlist: s), gap],
-            if (ref.watch(isLeaderProvider)) _NeedsAttention(day: day, team: team, services: services),
+            if (ref.watch(isLeaderProvider))
+              _NeedsAttention(needsAttention(nextFourSundays(DateTime.now()), setlists, schedule, away)),
             SectionCard(
               title: 'Serving together',
               action: TextButton(onPressed: () => context.go('/schedule'), child: const Text('Schedule')),
               children: [
                 if (team.isEmpty)
                   Text('Nobody is down for this day yet.', style: TextStyle(color: cs.onSurfaceVariant)),
-                for (final a in team) RosterRow(a: a, isMe: a.assignment.userId == uid),
+                for (final a in team) 
+                  RosterRow(
+                      a: a,
+                      isMe: a.assignment.userId == uid,
+                      away: isAway(away, a.assignment.userId, day)),
               ],
             ),
             if (later.isNotEmpty) ...[
@@ -227,37 +233,28 @@ class _ServiceCard extends ConsumerWidget {
   }
 }
 
-/// What a leader still has to sort out for the next service.
+/// What a leader still has to sort out over the next four weeks.
 class _NeedsAttention extends StatelessWidget {
-  const _NeedsAttention({required this.day, required this.team, required this.services});
+  const _NeedsAttention(this.todo);
 
-  final DateTime day;
-  final List<UpcomingAssignment> team;
-  final List<SetlistRow> services;
+  final List<({DateTime day, String text, bool plan})> todo;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final open = openRoles(team);
-    final waiting = team.where((a) => a.assignment.status == 'pending').length;
-    final todo = [
-      if (services.isEmpty) ('No setlist yet', 'Plan the songs', '/setlists/new'),
-      if (open.isNotEmpty)
-        ('${open.length} ${open.length == 1 ? 'role' : 'roles'} still open', open.join(', '), '/schedule'),
-      if (waiting > 0)
-        ('$waiting ${waiting == 1 ? 'person hasn’t' : 'people haven’t'} answered', 'See who', '/schedule'),
-    ];
     if (todo.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: SectionCard(title: 'Needs attention', children: [
-        for (final (title, detail, path) in todo)
+        for (final t in todo)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(title),
-            subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+            title: Text(t.text),
+            subtitle: Text(DateFormat('EEEE, MMM d').format(t.day)),
             trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-            onTap: () => path == '/schedule' ? context.go(path) : context.push(path),
+            onTap: () => t.plan
+                ? context.push('/setlists/new?date=${ymd(t.day)}')
+                : context.go('/schedule'),
           ),
       ]),
     );

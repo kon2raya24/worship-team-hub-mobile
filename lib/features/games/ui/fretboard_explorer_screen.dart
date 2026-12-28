@@ -131,7 +131,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           ),
           if (_compare) ...[
             const SizedBox(height: 4),
-            Text('Scale b', style: Sanctuary.label(color: cs.onSurfaceVariant)),
+            Text('Scale B', style: Sanctuary.label(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             _scaleSelect(cs, isDark, _scaleBId, (v) {
               setState(() => _scaleBId = v);
@@ -293,13 +293,13 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
               runSpacing: 8,
               children: [
                 _legendChip(cs, cs.primary, 'Both', shared),
-                _legendChip(cs, cs.secondary, 'Only A', aOnly),
+                _legendChip(cs, Sanctuary.tone(context, Sanctuary.teal), 'Only A', aOnly),
                 _legendChip(cs, Sanctuary.tone(context, Sanctuary.music), 'Only B', bOnly, hollow: true),
               ],
             ),
             const SizedBox(height: 12),
             Text(
-              'Violet = shared tones · cyan = only in A · amber outline = only in B. '
+              'Violet = in both · teal = only in A · gold outline = only in B. '
               'A ring marks the root. Great for spotting how two scales overlap.',
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, height: 1.4),
             ),
@@ -327,7 +327,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Violet = the root. Cyan = the other scale tones. Pick a key and scale, '
+              'Violet = the root. Teal = the other scale tones. Pick a key and scale, '
               'then practise the shapes across the neck.',
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, height: 1.4),
             ),
@@ -430,7 +430,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
       fretNum: cs.onSurfaceVariant,
       rootFill: cs.primary,
       rootText: cs.onPrimary,
-      noteFill: cs.secondary,
+      noteFill: Sanctuary.tone(context, Sanctuary.teal),
       noteText: cs.onSecondary,
       dotStroke: cs.surface,
       amber: Sanctuary.tone(context, Sanctuary.music),

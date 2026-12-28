@@ -216,6 +216,7 @@ class _Card extends ConsumerWidget {
                             FilledButton(
                               style: FilledButton.styleFrom(
                                 backgroundColor: cs.error,
+                                foregroundColor: cs.onError,
                               ),
                               onPressed: () => Navigator.pop(ctx, true),
                               child: const Text('Delete'),

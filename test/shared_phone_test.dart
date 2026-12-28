@@ -121,6 +121,14 @@ void main() {
     expect(sync.rejectedCount.value, 1);
   });
 
+  test('a date away added on the website first counts as saved; other clashes do not', () async {
+    reply = (r) => r.method == 'POST'
+        ? http.Response('{"code":"23505","message":"duplicate key"}', 409, request: r)
+        : http.Response('[]', 200, request: r);
+    expect(await sync.addAway(DateTime(2099, 1, 4)), true);
+    expect(await sync.postPrayerRequest('clash'), false);
+  });
+
   test('a login ended on the server loses no edits', () async {
     sent.clear();
     reply = (r) => throw http.ClientException('offline');

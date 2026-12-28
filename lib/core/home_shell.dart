@@ -166,64 +166,71 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final unanswered = unansweredDays(
         ref.watch(upcomingScheduleStreamProvider).value ?? const [],
         ref.watch(currentProfileProvider).value?.id);
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: widget.navShell,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: cs.surfaceContainer,
-          border: Border(top: BorderSide(color: cs.outlineVariant)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: NavigationBarTheme(
-            data: NavigationBarThemeData(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              indicatorColor: cs.primary.withValues(alpha: 0.18),
-              iconTheme: WidgetStateProperty.resolveWith(
-                (states) => IconThemeData(
-                  color: states.contains(WidgetState.selected)
-                      ? cs.primary
-                      : cs.onSurfaceVariant,
-                  size: 22,
+    // Back from another tab goes to Home first; from Home it leaves the app.
+    return PopScope(
+      canPop: widget.navShell.currentIndex == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) widget.navShell.goBranch(0);
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: widget.navShell,
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: cs.surfaceContainer,
+            border: Border(top: BorderSide(color: cs.outlineVariant)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: NavigationBarTheme(
+              data: NavigationBarThemeData(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                indicatorColor: cs.primary.withValues(alpha: 0.18),
+                iconTheme: WidgetStateProperty.resolveWith(
+                  (states) => IconThemeData(
+                    color: states.contains(WidgetState.selected)
+                        ? cs.primary
+                        : cs.onSurfaceVariant,
+                    size: 22,
+                  ),
+                ),
+                labelTextStyle: WidgetStateProperty.resolveWith(
+                  (states) => TextStyle(
+                    color: states.contains(WidgetState.selected)
+                        ? cs.onSurface
+                        : cs.onSurfaceVariant,
+                    fontSize: 11,
+                    fontWeight: states.contains(WidgetState.selected)
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                  ),
                 ),
               ),
-              labelTextStyle: WidgetStateProperty.resolveWith(
-                (states) => TextStyle(
-                  color: states.contains(WidgetState.selected)
-                      ? cs.onSurface
-                      : cs.onSurfaceVariant,
-                  fontSize: 11,
-                  fontWeight: states.contains(WidgetState.selected)
-                      ? FontWeight.w600
-                      : FontWeight.w500,
+              // The bar's height is fixed and five labels share the width, so
+              // very large text would wrap "Schedule" out of the bar.
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.15,
+                child: NavigationBar(
+                  height: 64,
+                  selectedIndex: widget.navShell.currentIndex,
+                  labelBehavior:
+                      NavigationDestinationLabelBehavior.alwaysShow,
+                  onDestinationSelected: (i) {
+                    // Always land on the tab's root (its menu/list), not the last
+                    // page viewed in that branch — initialLocation: true resets it.
+                    widget.navShell.goBranch(i, initialLocation: true);
+                  },
+                  destinations: _items
+                      .map(
+                        (item) => NavigationDestination(
+                          icon: _badge(item, unanswered, item.icon),
+                          selectedIcon: _badge(item, unanswered, item.activeIcon),
+                          label: item.label,
+                        ),
+                      )
+                      .toList(),
                 ),
-              ),
-            ),
-            // The bar's height is fixed and five labels share the width, so
-            // very large text would wrap "Schedule" out of the bar.
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.15,
-              child: NavigationBar(
-                height: 64,
-                selectedIndex: widget.navShell.currentIndex,
-                labelBehavior:
-                    NavigationDestinationLabelBehavior.alwaysShow,
-                onDestinationSelected: (i) {
-                  // Always land on the tab's root (its menu/list), not the last
-                  // page viewed in that branch — initialLocation: true resets it.
-                  widget.navShell.goBranch(i, initialLocation: true);
-                },
-                destinations: _items
-                    .map(
-                      (item) => NavigationDestination(
-                        icon: _badge(item, unanswered, item.icon),
-                        selectedIcon: _badge(item, unanswered, item.activeIcon),
-                        label: item.label,
-                      ),
-                    )
-                    .toList(),
               ),
             ),
           ),

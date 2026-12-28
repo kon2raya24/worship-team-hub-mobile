@@ -38,4 +38,18 @@ void main() {
     expect([for (final c in list) c.member.id], ['pianist', 'busy', 'drummer', 'away']);
     expect(list[1].also, ['Drums']);
   });
+
+  test('leaders hear about refusals, clashes and gaps for four weeks, not beyond', () {
+    final t = startOfToday();
+    DateTime on(int days) => DateTime(t.year, t.month, t.day + days);
+    final todo = needsAttention(
+      [on(3), on(10)],
+      [SetlistRow(id: 's', serviceDate: on(3))],
+      [a('ana', 'Keys', 'declined', on(3)), a('ben', 'Drums', 'accepted', on(3)), a('cy', 'Keys', 'declined', on(40))],
+      [AwayRow(userId: 'ben', day: ymd(on(3))), AwayRow(userId: 'ana', day: ymd(on(3)))],
+    );
+    expect([for (final x in todo) x.text],
+        ['ana can’t do Keys', 'ben is away but down for Drums', 'No team yet', 'No setlist yet']);
+    expect((todo.last.day, todo.last.plan), (on(10), true));
+  });
 }

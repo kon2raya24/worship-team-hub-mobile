@@ -66,6 +66,40 @@ int fit(String role, Iterable<String> instruments) {
   });
 }
 
+/// What stands between the next four Sundays (and any other planned day) and
+/// being ready. [plan] marks a day whose setlist is missing.
+List<({DateTime day, String text, bool plan})> needsAttention(
+  List<DateTime> sundays,
+  Iterable<SetlistRow> setlists,
+  Iterable<UpcomingAssignment> upcoming,
+  Iterable<AwayRow> away,
+) {
+  final today = startOfToday();
+  final horizon = DateTime(today.year, today.month, today.day + 28);
+  final days = {...sundays, for (final a in upcoming) a.assignment.serviceDate}
+      .where((d) => d.isBefore(horizon))
+      .toList()
+    ..sort();
+  return [
+    for (final day in days) ...[
+      for (final a in upcoming)
+        if (a.assignment.serviceDate == day && a.assignment.status == 'declined')
+          (day: day, text: '${a.memberName} can’t do ${a.assignment.role}', plan: false),
+      for (final a in upcoming)
+        if (a.assignment.serviceDate == day &&
+            a.assignment.status != 'declined' &&
+            isAway(away, a.assignment.userId, day))
+          (day: day, text: '${a.memberName} is away but down for ${a.assignment.role}', plan: false),
+      if (!upcoming.any((a) => a.assignment.serviceDate == day))
+        (day: day, text: 'No team yet', plan: false),
+      if (!setlists.any((s) => s.serviceDate == day)) (day: day, text: 'No setlist yet', plan: true),
+    ],
+  ].take(6).toList();
+}
+
+bool isAway(Iterable<AwayRow> away, String userId, DateTime day) =>
+    away.any((x) => x.userId == userId && x.day == ymd(day));
+
 typedef Candidate = ({ProfileRow member, int fit, bool away, List<String> also});
 
 /// Who to ask for a role: free before away, then best fit, then least busy that
@@ -85,7 +119,7 @@ List<Candidate> candidates(
         (
           member: m,
           fit: fit(role, m.instrumentsCsv.split(',')),
-          away: away.any((x) => x.userId == m.id && x.day == ymd(day)),
+          away: isAway(away, m.id, day),
           also: [
             for (final a in that)
               if (a.assignment.userId == m.id && a.assignment.status != 'declined')

@@ -511,7 +511,15 @@ class SyncService {
       if (!await _hasUnsent()) {
         try {
           for (; i < writes.length; i++) {
-            await writes[i].run();
+            try {
+              await writes[i].run();
+            } on PostgrestException catch (e) {
+              // Someone put the same row there first, and it holds nothing more.
+              if (e.code != '23505' ||
+                  !const {'unavailable_dates', 'schedule_assignments'}.contains(writes[i].table)) {
+                rethrow;
+              }
+            }
           }
         } catch (e, st) {
           if (!isNetworkError(e)) {

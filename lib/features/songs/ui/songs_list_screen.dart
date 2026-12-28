@@ -10,11 +10,18 @@ import '../../../data/sync/sync_service.dart';
 import '../chordpro/chordpro.dart';
 import '../../auth/auth_provider.dart';
 
-/// Each song's key, worked out once per change: reading it can mean parsing the chart.
-final _songKeysProvider = Provider<Map<String, String?>>((ref) => {
-      for (final s in ref.watch(songsStreamProvider).value ?? const <SongRow>[])
-        s.id: ChordPro.chartKey(s.originalKey, s.chordproBody),
-    });
+/// Each song's key. Reading it can mean parsing the chart, and every sync sends
+/// the whole library again, so only songs that changed are read again.
+final _songKeysProvider = Provider<Map<String, String?>>((ref) {
+  final rows = ref.watch(songsStreamProvider).value ?? const <SongRow>[];
+  final live = rows.toSet();
+  _keys.removeWhere((s, _) => !live.contains(s));
+  return {
+    for (final s in rows)
+      s.id: _keys.putIfAbsent(s, () => ChordPro.chartKey(s.originalKey, s.chordproBody)),
+  };
+});
+final _keys = <SongRow, String?>{};
 
 class SongsListScreen extends ConsumerStatefulWidget {
   const SongsListScreen({super.key});
@@ -85,9 +92,11 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
         ),
         data: (list) {
           final keys = {for (final s in list) ?keyOf[s.id]}.toList()..sort();
+          // The last song in the chosen key may have changed since.
+          final key = keys.contains(_key) ? _key : null;
           final filtered = [
             for (final s in list)
-              if (_matches(s, _query) && (_key == null || keyOf[s.id] == _key)) s,
+              if (_matches(s, _query) && (key == null || keyOf[s.id] == key)) s,
           ];
           if (_newestFirst) filtered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
           return Column(
@@ -113,7 +122,7 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
                             label: Text(k),
                             tooltip: 'Songs in $k',
                             showCheckmark: false,
-                            selected: _key == k,
+                            selected: key == k,
                             onSelected: (on) => setState(() => _key = on ? k : null),
                           ),
                         ),

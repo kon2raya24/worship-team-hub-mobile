@@ -7,10 +7,13 @@ import '../../../core/theme.dart';
 import '../../../data/sync/sync_service.dart';
 
 class SetlistComposeScreen extends ConsumerStatefulWidget {
-  const SetlistComposeScreen({super.key, this.setlistId});
+  const SetlistComposeScreen({super.key, this.setlistId, this.date});
 
   /// When set, edit this existing setlist instead of creating a new one.
   final String? setlistId;
+
+  /// The day a new setlist starts on; without one, the coming Sunday.
+  final DateTime? date;
 
   @override
   ConsumerState<SetlistComposeScreen> createState() =>
@@ -21,7 +24,7 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
   final _formId = SyncService.newId();
   final _theme = TextEditingController();
   final _notes = TextEditingController();
-  DateTime _date = _nextSunday();
+  late DateTime _date = widget.date ?? _nextSunday();
   bool _busy = false;
   String? _error;
 

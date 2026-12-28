@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -16,7 +19,7 @@ import 'package:worship_team_hub/features/auth/biometric_service.dart' show shar
 import 'support/fake_session.dart';
 
 void main() {
-  testWidgets('signing out ends on the login page', (tester) async {
+  testWidgets('back goes Home, a planned day opens its form, signing out ends on the login page', (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
@@ -60,6 +63,23 @@ void main() {
       ),
     ));
     await settle();
+    // Back: a page opened from a tab returns to that tab, a tab returns to Home.
+    final router = GoRouter.of(tester.element(find.byType(NavigationBar)));
+    int tab() => tester.widget<NavigationBar>(find.byType(NavigationBar).last).selectedIndex;
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await settle();
+    }
+    router.go('/schedule');
+    await settle();
+    unawaited(router.push('/setlists/new?date=2027-03-02'));
+    await settle();
+    final formDay = find.textContaining('Mar 2, 2027').evaluate().length;
+    await back();
+    final afterForm = tab();
+    await back();
+    final afterTab = tab();
+
     await tester.tap(find.text('More'));
     await settle();
     await tester.drag(find.byType(ListView).last, const Offset(0, -600));
@@ -74,6 +94,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(db.close);
     tester.takeException();
+    expect(formDay, 1);
+    expect([afterForm, afterTab], [1, 0]);
     expect(onLogin, 1);
   });
 }
