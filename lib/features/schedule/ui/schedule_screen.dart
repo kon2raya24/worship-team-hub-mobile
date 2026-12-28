@@ -29,7 +29,7 @@ class ScheduleScreen extends ConsumerWidget {
             TextButton.icon(
               onPressed: () => _anotherDate(context),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Another date'),
+              label: const Text('Add date'),
             ),
           const SizedBox(width: 8),
         ],
