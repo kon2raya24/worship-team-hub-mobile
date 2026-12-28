@@ -67,12 +67,12 @@ Widget _findChordPrompt(String key, int degree) {
         const TextSpan(text: 'In the key of '),
         TextSpan(
           text: key,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ', what chord is the '),
         TextSpan(
           text: romanNumerals[degree],
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.accent), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '?'),
       ],
@@ -89,12 +89,12 @@ Widget _findDegreePrompt(String key, String chord) {
         const TextSpan(text: 'In the key of '),
         TextSpan(
           text: key,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ', '),
         TextSpan(
           text: chord,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.accent), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' is which Roman numeral?'),
       ],

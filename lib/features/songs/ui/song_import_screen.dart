@@ -110,7 +110,6 @@ class _SongImportScreenState extends ConsumerState<SongImportScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -132,9 +131,8 @@ class _SongImportScreenState extends ConsumerState<SongImportScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('PASTE',
-                      style: Sanctuary.mono(
-                          fontSize: 10, color: cs.onSurfaceVariant)),
+                  Text('Paste',
+                      style: Sanctuary.label(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: _input,
@@ -154,7 +152,7 @@ class _SongImportScreenState extends ConsumerState<SongImportScreen> {
                   const SizedBox(height: 12),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: cs.secondary,
+                    activeThumbColor: cs.primary,
                     title: const Text('Auto-convert chord-over-lyrics'),
                     subtitle: Text(
                       'Detects standalone chord lines and inlines them.',
@@ -166,7 +164,7 @@ class _SongImportScreenState extends ConsumerState<SongImportScreen> {
                   ),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: cs.secondary,
+                    activeThumbColor: cs.primary,
                     title: const Text('Skip existing titles'),
                     subtitle: Text(
                       'Case-insensitive match against songs already in the library.',
@@ -185,9 +183,7 @@ class _SongImportScreenState extends ConsumerState<SongImportScreen> {
                     const SizedBox(height: 8),
                     Text(_info!,
                         style: TextStyle(
-                            color: isDark
-                                ? Sanctuary.success
-                                : Sanctuary.lightSuccess,
+                            color: Sanctuary.tone(context, Sanctuary.success),
                             fontSize: 13)),
                   ],
                   const SizedBox(height: 14),

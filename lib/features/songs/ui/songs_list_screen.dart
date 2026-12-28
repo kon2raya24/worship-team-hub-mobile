@@ -3,10 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../../../data/db/app_db.dart';
 import '../../../data/sync/providers.dart';
 import '../../../data/sync/sync_service.dart';
+import '../chordpro/chordpro.dart';
 import '../../auth/auth_provider.dart';
+
+/// Each song's key, worked out once per change: reading it can mean parsing the chart.
+final _songKeysProvider = Provider<Map<String, String?>>((ref) => {
+      for (final s in ref.watch(songsStreamProvider).value ?? const <SongRow>[])
+        s.id: ChordPro.chartKey(s.originalKey, s.chordproBody),
+    });
 
 class SongsListScreen extends ConsumerStatefulWidget {
   const SongsListScreen({super.key});
@@ -18,6 +26,8 @@ class SongsListScreen extends ConsumerStatefulWidget {
 class _SongsListScreenState extends ConsumerState<SongsListScreen> {
   final _search = TextEditingController();
   String _query = '';
+  String? _key;
+  bool _newestFirst = false;
 
   @override
   void dispose() {
@@ -38,30 +48,24 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final songs = ref.watch(songsStreamProvider);
+    final keyOf = ref.watch(_songKeysProvider);
     final isLeader = ref.watch(isLeaderProvider);
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, size: 20),
-          tooltip: 'Back',
-          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
         title: const Text('Songs'),
         actions: [
           if (isLeader)
             IconButton(
               icon: const Icon(Icons.upload_file, size: 20),
-              tooltip: 'Bulk import',
+              tooltip: 'Import songs',
               onPressed: () => context.push('/songs/import'),
             ),
         ],
       ),
       floatingActionButton: isLeader
           ? FloatingActionButton.extended(
-              backgroundColor: cs.primary,
-              foregroundColor: Colors.white,
               onPressed: () => context.push('/songs/new'),
               icon: const Icon(Icons.add),
               label: const Text('New'),
@@ -80,7 +84,12 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
           ),
         ),
         data: (list) {
-          final filtered = list.where((s) => _matches(s, _query)).toList();
+          final keys = {for (final s in list) ?keyOf[s.id]}.toList()..sort();
+          final filtered = [
+            for (final s in list)
+              if (_matches(s, _query) && (_key == null || keyOf[s.id] == _key)) s,
+          ];
+          if (_newestFirst) filtered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
           return Column(
             children: [
               Padding(
@@ -88,13 +97,50 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
                 child: _SearchBar(
                   controller: _search,
                   onChanged: (v) => setState(() => _query = v),
-                  total: list.length,
-                  shown: filtered.length,
                 ),
+              ),
+              if (keys.isNotEmpty)
+                SizedBox(
+                  height: 52,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      for (final k in keys)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(k),
+                            tooltip: 'Songs in $k',
+                            showCheckmark: false,
+                            selected: _key == k,
+                            onSelected: (on) => setState(() => _key = on ? k : null),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      filtered.length == list.length
+                          ? '${list.length} songs'
+                          : '${filtered.length} of ${list.length} songs',
+                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _newestFirst = !_newestFirst),
+                    icon: const Icon(Icons.swap_vert, size: 18),
+                    label: Text(_newestFirst ? 'Last changed' : 'A to Z'),
+                  ),
+                ]),
               ),
               Expanded(
                 child: RefreshIndicator(
-                  color: cs.secondary,
+                  color: cs.primary,
                   onRefresh: () => ref.read(syncServiceProvider).syncAll(),
                   child: filtered.isEmpty
                       ? ListView(
@@ -106,12 +152,12 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
                                   ? const EmptyState(
                                       icon: Icons.library_music_outlined,
                                       title: 'No songs yet',
-                                      subtitle: 'Pull down to sync.',
+                                      subtitle: 'Pull down to refresh.',
                                     )
                                   : EmptyState(
                                       icon: Icons.search_off_outlined,
                                       title: 'No matches',
-                                      subtitle: 'Nothing matches "$_query".',
+                                      subtitle: 'Try fewer words, or another key.',
                                     ),
                             ),
                           ],
@@ -120,8 +166,8 @@ class _SongsListScreenState extends ConsumerState<SongsListScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                           itemCount: filtered.length,
                           separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (_, i) => _SongRow(song: filtered[i]),
+                              const SizedBox(height: 8),
+                          itemBuilder: (_, i) => _SongRow(song: filtered[i], songKey: keyOf[filtered[i].id]),
                         ),
                 ),
               ),
@@ -137,23 +183,18 @@ class _SearchBar extends StatelessWidget {
   const _SearchBar({
     required this.controller,
     required this.onChanged,
-    required this.total,
-    required this.shown,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
-  final int total;
-  final int shown;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       decoration: BoxDecoration(
-        color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+        color: cs.surfaceContainer,
         border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(Sanctuary.radiusLg),
       ),
@@ -171,7 +212,7 @@ class _SearchBar extends StatelessWidget {
                 fontSize: 14,
               ),
               decoration: InputDecoration(
-                hintText: 'Search title, artist, lyrics, tag…',
+                hintText: 'Search title, artist, lyrics or tag',
                 hintStyle: TextStyle(color: cs.onSurfaceVariant, fontSize: 14),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -190,14 +231,6 @@ class _SearchBar extends StatelessWidget {
                 controller.clear();
                 onChanged('');
               },
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                '$total',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-              ),
             ),
         ],
       ),
@@ -206,22 +239,23 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _SongRow extends StatelessWidget {
-  const _SongRow({required this.song});
+  const _SongRow({required this.song, required this.songKey});
 
   final SongRow song;
+  final String? songKey;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final artist = song.artist;
-    final key = song.originalKey;
+    final key = songKey;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(Sanctuary.radiusLg),
         onTap: () => context.push('/songs/${song.id}'),
         child: GlassCard(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Row(
             children: [
               Expanded(
@@ -252,29 +286,9 @@ class _SongRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (key != null && key.isNotEmpty) ...[
+              if (key != null) ...[
                 const SizedBox(width: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: cs.secondary.withValues(alpha: 0.1),
-                    border: Border.all(
-                      color: cs.secondary.withValues(alpha: 0.3),
-                    ),
-                    borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
-                  ),
-                  child: Text(
-                    key,
-                    style: Sanctuary.mono(
-                      fontSize: 12,
-                      color: cs.secondary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                KeyBadge(key),
               ],
             ],
           ),

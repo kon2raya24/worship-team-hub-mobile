@@ -116,8 +116,7 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final successColor = isDark ? Sanctuary.success : Sanctuary.lightSuccess;
+    final successColor = Sanctuary.tone(context, Sanctuary.success);
     final round = _rounds[_index];
     final isLast = _index == _rounds.length - 1;
     final finished = _submitted && isLast;
@@ -148,12 +147,11 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
                 child: Text(
                   'Round ${_index + 1} / $_roundsPerGame',
                   style:
-                      Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant),
+                      Sanctuary.label(color: cs.onSurfaceVariant),
                 ),
               ),
               Text('Score',
-                  style: Sanctuary.mono(
-                      fontSize: 10, color: cs.onSurfaceVariant)),
+                  style: Sanctuary.label(color: cs.onSurfaceVariant)),
               const SizedBox(width: 6),
               Text(
                 '$_score / $_roundsPerGame',
@@ -174,20 +172,18 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   runSpacing: 6,
                   children: [
-                    Text('ORIGINAL',
-                        style: Sanctuary.mono(
-                            fontSize: 10, color: cs.onSurfaceVariant)),
+                    Text('Original',
+                        style: Sanctuary.label(color: cs.onSurfaceVariant)),
                     const SizedBox(width: 8),
-                    _KeyChip(label: round.fromKey, color: Sanctuary.tone(context, Sanctuary.auroraViolet)),
+                    _KeyChip(label: round.fromKey, color: Sanctuary.tone(context, Sanctuary.accent)),
                     const SizedBox(width: 10),
                     Icon(Icons.arrow_forward,
                         size: 14, color: cs.onSurfaceVariant),
                     const SizedBox(width: 10),
-                    Text('TARGET',
-                        style: Sanctuary.mono(
-                            fontSize: 10, color: cs.onSurfaceVariant)),
+                    Text('Target',
+                        style: Sanctuary.label(color: cs.onSurfaceVariant)),
                     const SizedBox(width: 8),
-                    _KeyChip(label: round.toKey, color: Sanctuary.tone(context, Sanctuary.auroraCyan)),
+                    _KeyChip(label: round.toKey, color: Sanctuary.tone(context, Sanctuary.teal)),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -248,11 +244,7 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
                           const SizedBox(height: 2),
                           Text(
                             round.expected[i],
-                            style: Sanctuary.mono(
-                              fontSize: 11,
-                              color: successColor,
-                              letterSpacing: 0,
-                            ),
+                            style: Sanctuary.label(color: successColor),
                           ),
                         ],
                       ],
@@ -269,9 +261,8 @@ class _TransposeGameScreenState extends State<TransposeGameScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('GAME OVER',
-                          style: Sanctuary.mono(
-                              fontSize: 10, color: cs.onSurfaceVariant)),
+                      Text('Game over',
+                          style: Sanctuary.label(color: cs.onSurfaceVariant)),
                       const SizedBox(height: 4),
                       Text(
                         '$_score / $_roundsPerGame',
@@ -363,11 +354,10 @@ class _ChordPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+        color: cs.surfaceContainer,
         border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
       ),

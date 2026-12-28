@@ -91,7 +91,6 @@ class _BiometricToggleState extends ConsumerState<BiometricToggle> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final svc = ref.watch(biometricServiceProvider);
     if (svc == null || _canCheck != true) return const SizedBox.shrink();
 
@@ -99,7 +98,7 @@ class _BiometricToggleState extends ConsumerState<BiometricToggle> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       decoration: BoxDecoration(
-        color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+        color: cs.surfaceContainer,
         border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(Sanctuary.radiusLg),
       ),
@@ -108,7 +107,7 @@ class _BiometricToggleState extends ConsumerState<BiometricToggle> {
           Icon(
             Icons.fingerprint,
             size: 22,
-            color: enabled ? cs.secondary : cs.onSurfaceVariant,
+            color: enabled ? cs.primary : cs.onSurfaceVariant,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -148,12 +147,12 @@ class _BiometricToggleState extends ConsumerState<BiometricToggle> {
                       width: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: cs.secondary,
+                        color: cs.primary,
                       ),
                     )
                   : Text(
                       'Set up',
-                      style: TextStyle(color: cs.secondary),
+                      style: TextStyle(color: cs.primary),
                     ),
             ),
         ],

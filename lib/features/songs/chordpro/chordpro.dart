@@ -68,6 +68,16 @@ class ChordPro {
   static final _directiveRe = RegExp(r'^\{([^:}]+)(?::\s*(.*?))?\}\s*$');
   static final _inlineChordRe = RegExp(r'\[([^\]]+)\]');
 
+  static final _loneBracket = RegExp(r'^\s*\[([^\]]+)\]\s*$');
+
+  /// Words in brackets, like [Verse 1] or [Bridge], name a section. Shorter marks
+  /// such as N.C. or 4 stay with the chords. Same rule as the website.
+  static bool isLabel(String text) {
+    final root = _parseRoot(text.split('/').first);
+    if (root != null && _chordSuffix.hasMatch(root.$2)) return false;
+    return !text.startsWith('*') && RegExp(r'^[A-G]|[A-Za-z]{3}').hasMatch(text);
+  }
+
   static ParsedSong parse(String input) {
     final directives = <String, String>{};
     final sections = <Section>[];
@@ -121,6 +131,13 @@ class ChordPro {
         }
         // Metadata directive — record and don't render as a line.
         directives[name] = value;
+        continue;
+      }
+
+      final alone = _loneBracket.firstMatch(line)?.group(1);
+      if (alone != null && isLabel(alone)) {
+        flush();
+        currentLabel = alone.trim();
         continue;
       }
 

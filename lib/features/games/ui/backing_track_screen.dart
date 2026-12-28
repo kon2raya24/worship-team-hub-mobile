@@ -248,7 +248,7 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('KEY', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('KEY', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -263,8 +263,8 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   runSpacing: 6,
                   children: [
-                    Text('TONALITY',
-                        style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                    Text('Tonality',
+                        style: Sanctuary.label(color: cs.onSurfaceVariant)),
                     const SizedBox(width: 12),
                     _chip(cs, isDark, 'Major', _quality == 'major',
                         () => setState(() => _quality = 'major')),
@@ -274,8 +274,8 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('PROGRESSION',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Progression',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -287,8 +287,8 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('CHORD COLOR',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Chord color',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -300,8 +300,8 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('VOICING',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Voicing',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -322,7 +322,7 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('TEMPO — $_bpm BPM',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 Slider(
                   min: 50,
                   max: 200,
@@ -334,17 +334,17 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('METER', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                    Text('Meter', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                     _chip(cs, isDark, '4/4', _meter == '4/4', () => _chooseMeter('4/4')),
                     _chip(cs, isDark, '6/8', _meter == '6/8', () => _chooseMeter('6/8')),
                     const SizedBox(width: 4),
-                    Text('BARS', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                    Text('Bars', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                     _chip(cs, isDark, '1', _bars == 1, () => setState(() => _bars = 1)),
                     _chip(cs, isDark, '2', _bars == 2, () => setState(() => _bars = 2)),
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('FEEL', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Feel', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -355,7 +355,7 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('DRUMS', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Drums', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -369,7 +369,7 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                 const SizedBox(height: 10),
                 // Build cycles the arrangement (sparse → groove → full → push →
                 // drop) each pass; the live level lights up while it plays.
-                Text('ENERGY', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Energy', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -391,8 +391,8 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('FILL EVERY',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Fill every',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -405,7 +405,7 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text('COUNT-IN',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -418,7 +418,7 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text('HUMANIZE — ${_humanize == 0 ? "machine-tight" : "$_humanize%"}',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 Slider(
                   min: 0,
                   max: 100,
@@ -482,14 +482,14 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(c.roman, style: Sanctuary.mono(fontSize: 9, color: cs.onSurfaceVariant)),
+          Text(c.roman, style: Sanctuary.label(color: cs.onSurfaceVariant)),
           Text(_colorName(c),
               style: Sanctuary.display(
                   fontSize: 15, color: active ? cs.primary : cs.onSurface)),
           Text(c.notes.join(' '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Sanctuary.mono(fontSize: 8, color: cs.onSurfaceVariant, letterSpacing: 0)),
+              style: Sanctuary.label(color: cs.onSurfaceVariant)),
         ],
       ),
     );
@@ -508,7 +508,7 @@ class _BackingTrackScreenState extends State<BackingTrackScreen> {
           decoration: BoxDecoration(
             color: active
                 ? cs.primary.withValues(alpha: 0.15)
-                : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                : cs.surfaceContainer,
             border: Border.all(
                 color: active ? cs.primary.withValues(alpha: 0.5) : cs.outlineVariant),
             borderRadius: BorderRadius.circular(Sanctuary.radiusMd),

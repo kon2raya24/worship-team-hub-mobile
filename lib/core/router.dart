@@ -100,36 +100,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // 1 · Songs
+          // 1 · Schedule
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/songs',
-                builder: (_, _) => const SongsListScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'new',
-                    builder: (_, _) => const SongComposeScreen(),
-                  ),
-                  GoRoute(
-                    path: 'import',
-                    builder: (_, _) => const SongImportScreen(),
-                  ),
-                  GoRoute(
-                    path: ':id',
-                    builder: (_, state) => SongDetailScreen(
-                      songId: state.pathParameters['id']!,
-                      targetKey: state.uri.queryParameters['key'],
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: 'edit',
-                        builder: (_, state) => SongComposeScreen(
-                            songId: state.pathParameters['id']!),
-                      ),
-                    ],
-                  ),
-                ],
+                path: '/schedule',
+                builder: (_, _) => const ScheduleScreen(),
               ),
             ],
           ),
@@ -167,12 +143,36 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // 3 · Schedule
+          // 3 · Songs
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/schedule',
-                builder: (_, _) => const ScheduleScreen(),
+                path: '/songs',
+                builder: (_, _) => const SongsListScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (_, _) => const SongComposeScreen(),
+                  ),
+                  GoRoute(
+                    path: 'import',
+                    builder: (_, _) => const SongImportScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => SongDetailScreen(
+                      songId: state.pathParameters['id']!,
+                      targetKey: state.uri.queryParameters['key'],
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        builder: (_, state) => SongComposeScreen(
+                            songId: state.pathParameters['id']!),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

@@ -269,9 +269,8 @@ class _SongComposeScreenState extends ConsumerState<SongComposeScreen> {
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text('CHORDPRO BODY',
-                          style: Sanctuary.mono(
-                              fontSize: 10, color: cs.onSurfaceVariant)),
+                      Text('Chordpro body',
+                          style: Sanctuary.label(color: cs.onSurfaceVariant)),
                       TextButton.icon(
                         onPressed: () {
                           final input = _chordpro.text;

@@ -86,12 +86,12 @@ Widget _findKeyPrompt(String shape, int capo) {
         const TextSpan(text: "You're playing the "),
         TextSpan(
           text: shape,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' shape with '),
         TextSpan(
           text: capo == 0 ? 'no capo' : 'capo at fret $capo',
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.accent), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '. What key is sounding?'),
       ],
@@ -108,12 +108,12 @@ Widget _findCapoPrompt(String shape, String targetKey) {
         const TextSpan(text: 'Service is in '),
         TextSpan(
           text: targetKey,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '. You want to play '),
         TextSpan(
           text: shape,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.accent), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' shape — where does the capo go?'),
       ],

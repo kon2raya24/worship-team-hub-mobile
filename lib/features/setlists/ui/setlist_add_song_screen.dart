@@ -56,7 +56,6 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final songs = ref.watch(songsStreamProvider);
     final inSetlist = {
       for (final e in ref.watch(setlistSongsProvider(widget.setlistId)).value ??
@@ -137,13 +136,11 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: selected
-                                  ? cs.secondary.withValues(alpha: 0.1)
-                                  : (isDark
-                                      ? Sanctuary.glass1
-                                      : Sanctuary.lightGlass1),
+                                  ? cs.primary.withValues(alpha: 0.1)
+                                  : cs.surfaceContainer,
                               border: Border.all(
                                 color: selected
-                                    ? cs.secondary.withValues(alpha: 0.5)
+                                    ? cs.primary.withValues(alpha: 0.5)
                                     : cs.outlineVariant,
                               ),
                               borderRadius: BorderRadius.circular(
@@ -173,10 +170,10 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: cs.secondary
+                                      color: cs.primary
                                           .withValues(alpha: 0.1),
                                       border: Border.all(
-                                          color: cs.secondary
+                                          color: cs.primary
                                               .withValues(alpha: 0.3)),
                                       borderRadius:
                                           BorderRadius.circular(
@@ -184,10 +181,7 @@ class _SetlistAddSongScreenState extends ConsumerState<SetlistAddSongScreen> {
                                     ),
                                     child: Text(
                                       s.originalKey!,
-                                      style: Sanctuary.mono(
-                                          fontSize: 11,
-                                          color: cs.secondary,
-                                          letterSpacing: 0),
+                                      style: Sanctuary.label(color: cs.primary),
                                     ),
                                   ),
                               ],

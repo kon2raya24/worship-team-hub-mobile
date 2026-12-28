@@ -95,7 +95,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('KEY', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+          Text('KEY', style: Sanctuary.label(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -103,8 +103,8 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
             children: [for (final r in kRoots) _keyChip(cs, isDark, r)],
           ),
           const SizedBox(height: 16),
-          Text(_compare ? 'SCALE A' : 'SCALE',
-              style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+          Text(_compare ? 'Scale A' : 'Scale',
+              style: Sanctuary.label(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
           _scaleSelect(cs, isDark, _scaleId, (v) {
             setState(() {
@@ -131,14 +131,14 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           ),
           if (_compare) ...[
             const SizedBox(height: 4),
-            Text('SCALE B', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text('Scale b', style: Sanctuary.label(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             _scaleSelect(cs, isDark, _scaleBId, (v) {
               setState(() => _scaleBId = v);
             }),
           ],
           const SizedBox(height: 16),
-          Text('LABELS', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+          Text('Labels', style: Sanctuary.label(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -151,7 +151,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           ),
           const SizedBox(height: 16),
           if (!_compare) ...[
-            Text('PATTERN', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text('Pattern', style: Sanctuary.label(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -201,7 +201,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Standard tuning — low E on top · scroll to see all 15 frets',
-                  style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant),
+                  style: Sanctuary.label(color: cs.onSurfaceVariant),
                 ),
               ],
             ),
@@ -266,7 +266,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           ],
 
           if (chords.isNotEmpty) ...[
-            Text('CHORDS', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text('Chords', style: Sanctuary.label(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -294,7 +294,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
               children: [
                 _legendChip(cs, cs.primary, 'Both', shared),
                 _legendChip(cs, cs.secondary, 'Only A', aOnly),
-                _legendChip(cs, Sanctuary.tone(context, Sanctuary.auroraAmber), 'Only B', bOnly, hollow: true),
+                _legendChip(cs, Sanctuary.tone(context, Sanctuary.music), 'Only B', bOnly, hollow: true),
               ],
             ),
             const SizedBox(height: 12),
@@ -360,7 +360,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           ),
           const SizedBox(width: 6),
           Text('$label · $count',
-              style: Sanctuary.mono(fontSize: 11, color: cs.onSurface, letterSpacing: 0)),
+              style: Sanctuary.label(color: cs.onSurface)),
         ],
       ),
     );
@@ -379,7 +379,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           decoration: BoxDecoration(
             color: selected
                 ? cs.primary.withValues(alpha: 0.15)
-                : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                : cs.surfaceContainer,
             border: Border.all(
                 color: selected
                     ? cs.primary.withValues(alpha: 0.5)
@@ -390,10 +390,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(c.roman,
-                  style: Sanctuary.mono(
-                      fontSize: 10,
-                      color: selected ? cs.primary : cs.onSurfaceVariant,
-                      letterSpacing: 0)),
+                  style: Sanctuary.label(color: selected ? cs.primary : cs.onSurfaceVariant)),
               const SizedBox(height: 2),
               Text(c.name,
                   style: Sanctuary.display(
@@ -436,7 +433,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
       noteFill: cs.secondary,
       noteText: cs.onSecondary,
       dotStroke: cs.surface,
-      amber: Sanctuary.tone(context, Sanctuary.auroraAmber),
+      amber: Sanctuary.tone(context, Sanctuary.music),
       ring: cs.onSurface.withValues(alpha: 0.5),
       hidden: _hidden,
       added: _added,
@@ -446,7 +443,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
       useFlats: useFlats,
       dotsOnly: dotsOnly,
       addedColor: cs.onSurfaceVariant,
-      slideColor: isDark ? Sanctuary.success : Sanctuary.lightSuccess,
+      slideColor: Sanctuary.tone(context, Sanctuary.success),
     );
   }
 
@@ -607,7 +604,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           decoration: BoxDecoration(
             color: selected
                 ? cs.primary.withValues(alpha: 0.15)
-                : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                : cs.surfaceContainer,
             border: Border.all(
                 color: selected
                     ? cs.primary.withValues(alpha: 0.5)
@@ -643,7 +640,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
             decoration: BoxDecoration(
               color: selected
                   ? cs.primary.withValues(alpha: 0.15)
-                  : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                  : cs.surfaceContainer,
               border: Border.all(
                   color: selected
                       ? cs.primary.withValues(alpha: 0.5)
@@ -676,7 +673,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           decoration: BoxDecoration(
             color: active
                 ? cs.primary.withValues(alpha: 0.15)
-                : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                : cs.surfaceContainer,
             border: Border.all(
                 color: active
                     ? cs.primary.withValues(alpha: 0.5)
@@ -715,7 +712,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           decoration: BoxDecoration(
             color: selected
                 ? cs.primary.withValues(alpha: 0.15)
-                : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                : cs.surfaceContainer,
             border: Border.all(
                 color: selected
                     ? cs.primary.withValues(alpha: 0.5)
@@ -740,7 +737,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+        color: cs.surfaceContainer,
         border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
       ),
@@ -755,8 +752,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
                 setState(() => _posIndex = (idx - 1 + count) % count),
           ),
           Text('$label  ·  ${idx + 1}/$count',
-              style: Sanctuary.mono(
-                  fontSize: 11, color: cs.onSurface, letterSpacing: 0)),
+              style: Sanctuary.label(color: cs.onSurface)),
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.chevron_right, size: 20),
@@ -773,7 +769,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+        color: cs.surfaceContainer,
         border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
       ),
@@ -782,7 +778,7 @@ class _FretboardExplorerScreenState extends State<FretboardExplorerScreen> {
           value: value,
           isExpanded: true,
           borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
-          dropdownColor: isDark ? Sanctuary.ink2 : Sanctuary.lightInk1,
+          dropdownColor: cs.surfaceContainerHigh,
           icon: Icon(Icons.expand_more, color: cs.onSurfaceVariant),
           style: TextStyle(color: cs.onSurface, fontSize: 14),
           items: [
@@ -941,7 +937,7 @@ class _FretboardPainter extends CustomPainter {
 
       for (var f = 1; f <= maxFret; f++) {
         _text(canvas, '$f', Offset(_noteX(f), padT + boardH + 16),
-            Sanctuary.mono(fontSize: 10, color: fretNum, letterSpacing: 0));
+            Sanctuary.label(color: fretNum));
       }
     }
 
@@ -994,12 +990,7 @@ class _FretboardPainter extends CustomPainter {
           canvas,
           text,
           c,
-          Sanctuary.mono(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: tcol.withValues(alpha: tcol.a * f),
-            letterSpacing: 0,
-          ),
+          Sanctuary.label(fontWeight: FontWeight.w600, color: tcol.withValues(alpha: tcol.a * f)),
           rotate: rotateLabels,
         );
       }
@@ -1024,12 +1015,7 @@ class _FretboardPainter extends CustomPainter {
           canvas,
           spell(pc, useFlats),
           c,
-          Sanctuary.mono(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: addedColor,
-            letterSpacing: 0,
-          ),
+          Sanctuary.label(fontWeight: FontWeight.w600, color: addedColor),
           rotate: rotateLabels,
         );
       }
@@ -1095,12 +1081,7 @@ class _FretboardPainter extends CustomPainter {
           canvas,
           text,
           c,
-          Sanctuary.mono(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: textCol,
-            letterSpacing: 0,
-          ),
+          Sanctuary.label(fontWeight: FontWeight.w600, color: textCol),
         );
       }
     }

@@ -20,7 +20,7 @@ class WorshipApp extends ConsumerWidget {
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) =>
-          AuroraBackground(child: child ?? const SizedBox.shrink()),
+          AppBackground(child: child ?? const SizedBox.shrink()),
     );
   }
 }

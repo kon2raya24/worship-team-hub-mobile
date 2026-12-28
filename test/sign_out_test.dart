@@ -60,7 +60,11 @@ void main() {
       ),
     ));
     await settle();
-    await tester.tap(find.byTooltip('Sign out'));
+    await tester.tap(find.text('More'));
+    await settle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await settle();
+    await tester.tap(find.text('Sign out'));
     await settle();
     await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
     await settle();

@@ -112,12 +112,12 @@ Widget _prompt(String root, _ChordTypeInfo ct, _ToneSpec tone) {
             const TextSpan(text: "What's the "),
             TextSpan(
               text: tone.name,
-              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
+              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.accent), fontFamily: 'monospace'),
             ),
             const TextSpan(text: ' of '),
             TextSpan(
               text: '$root${ct.suffix}',
-              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
             ),
             TextSpan(
               text: ' (${ct.label})',

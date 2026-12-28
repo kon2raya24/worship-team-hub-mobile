@@ -30,8 +30,6 @@ class DevotionsListScreen extends ConsumerWidget {
       ),
       floatingActionButton: isLeader
           ? FloatingActionButton.extended(
-              backgroundColor: Sanctuary.auroraAmber,
-              foregroundColor: Sanctuary.ink0,
               onPressed: () => context.push('/devotions/new'),
               icon: const Icon(Icons.add),
               label: const Text('New'),
@@ -44,7 +42,7 @@ class DevotionsListScreen extends ConsumerWidget {
               style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         data: (list) => RefreshIndicator(
-          color: cs.secondary,
+          color: cs.primary,
           onRefresh: () => ref.read(syncServiceProvider).syncAll(),
           child: list.isEmpty
               ? ListView(
@@ -55,7 +53,7 @@ class DevotionsListScreen extends ConsumerWidget {
                       child: EmptyState(
                         icon: Icons.auto_stories_outlined,
                         title: 'No devotions yet',
-                        subtitle: 'Pull down to sync.',
+                        subtitle: 'Pull down to refresh.',
                       ),
                     ),
                   ],
@@ -90,9 +88,8 @@ class _Row extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                DateFormat('MMM d').format(d.publishedAt).toUpperCase(),
-                style: Sanctuary.mono(
-                    fontSize: 10, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
+                DateFormat('MMM d').format(d.publishedAt),
+                style: Sanctuary.label(color: Sanctuary.tone(context, Sanctuary.music)),
               ),
               const SizedBox(height: 6),
               Text(d.title,

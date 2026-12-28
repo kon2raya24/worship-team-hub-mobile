@@ -67,17 +67,16 @@ class _SongNotesSectionState extends ConsumerState<SongNotesSection> {
           Row(
             children: [
               Icon(Icons.sticky_note_2_outlined,
-                  size: 16, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
+                  size: 16, color: Sanctuary.tone(context, Sanctuary.accent)),
               const SizedBox(width: 6),
-              Text('PRACTICE NOTES',
-                  style: Sanctuary.mono(
-                      fontSize: 10, color: Sanctuary.tone(context, Sanctuary.auroraAmber))),
+              Text('Practice notes',
+                  style: Sanctuary.label(color: Sanctuary.tone(context, Sanctuary.accent))),
               const Spacer(),
               notes.maybeWhen(
                 data: (n) => Text(
                   '${n.length}',
                   style: TextStyle(
-                      color: cs.onSurfaceVariant, fontSize: 11),
+                      color: cs.onSurfaceVariant, fontSize: 13),
                 ),
                 orElse: () => const SizedBox.shrink(),
               ),
@@ -130,10 +129,10 @@ class _SongNotesSectionState extends ConsumerState<SongNotesSection> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
+                            strokeWidth: 2, color: Sanctuary.tone(context, Sanctuary.accent)),
                       )
                     : Icon(Icons.send,
-                        size: 18, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
+                        size: 18, color: Sanctuary.tone(context, Sanctuary.accent)),
                 tooltip: 'Add note',
                 onPressed: _posting ? null : _submit,
               ),
@@ -181,7 +180,7 @@ class _NoteRow extends ConsumerWidget {
                     Text(
                       DateFormat.MMMd().add_jm().format(note.createdAt),
                       style: TextStyle(
-                          color: cs.onSurfaceVariant, fontSize: 10),
+                          color: cs.onSurfaceVariant, fontSize: 13),
                     ),
                   ],
                 ),

@@ -57,7 +57,7 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
-        title: const Text('Prayer requests'),
+        title: const Text('Prayer'),
       ),
       body: SafeArea(
         child: Column(
@@ -70,7 +70,7 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
                       style: TextStyle(color: cs.onSurfaceVariant)),
                 ),
                 data: (list) => RefreshIndicator(
-                  color: cs.secondary,
+                  color: cs.primary,
                   onRefresh: () => ref.read(syncServiceProvider).syncAll(),
                   child: list.isEmpty
                       ? ListView(
@@ -126,9 +126,9 @@ class _PrayerScreenState extends ConsumerState<PrayerScreen> {
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: cs.secondary),
+                                  strokeWidth: 2, color: cs.primary),
                             )
-                          : Icon(Icons.send, color: cs.secondary),
+                          : Icon(Icons.send, color: cs.primary),
                       tooltip: 'Share request',
                       onPressed: _posting ? null : _submit,
                     ),
@@ -150,8 +150,7 @@ class _Card extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final successColor = isDark ? Sanctuary.success : Sanctuary.lightSuccess;
+    final successColor = Sanctuary.tone(context, Sanctuary.success);
     final author = (p.authorName ?? '').isEmpty ? 'Anonymous' : p.authorName!;
     final isLeader = ref.watch(isLeaderProvider);
     final isAuthor =
@@ -174,7 +173,7 @@ class _Card extends ConsumerWidget {
                             fontSize: 13, fontWeight: FontWeight.w600)),
                     Text(DateFormat.MMMd().add_jm().format(p.createdAt),
                         style: TextStyle(
-                            color: cs.onSurfaceVariant, fontSize: 11)),
+                            color: cs.onSurfaceVariant, fontSize: 13)),
                   ],
                 ),
               ),
@@ -188,10 +187,8 @@ class _Card extends ConsumerWidget {
                         color: successColor.withValues(alpha: 0.4)),
                     borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
                   ),
-                  child: Text('ANSWERED',
-                      style: Sanctuary.mono(
-                          fontSize: 9,
-                          color: successColor,
+                  child: Text('Answered',
+                      style: Sanctuary.label(color: successColor,
                           fontWeight: FontWeight.w700)),
                 ),
               if (canManage)

@@ -27,12 +27,10 @@ class AnnouncementsScreen extends ConsumerWidget {
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
-        title: const Text('Announcements'),
+        title: const Text('News'),
       ),
       floatingActionButton: isLeader
           ? FloatingActionButton.extended(
-              backgroundColor: cs.primary,
-              foregroundColor: Colors.white,
               onPressed: () => context.push('/announcements/new'),
               icon: const Icon(Icons.add),
               label: const Text('New'),
@@ -45,7 +43,7 @@ class AnnouncementsScreen extends ConsumerWidget {
               style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         data: (list) => RefreshIndicator(
-          color: cs.secondary,
+          color: cs.primary,
           onRefresh: () => ref.read(syncServiceProvider).syncAll(),
           child: list.isEmpty
               ? ListView(
@@ -56,7 +54,7 @@ class AnnouncementsScreen extends ConsumerWidget {
                       child: EmptyState(
                         icon: Icons.campaign_outlined,
                         title: 'No announcements yet',
-                        subtitle: 'Pull down to sync.',
+                        subtitle: 'Pull down to refresh.',
                       ),
                     ),
                   ],
@@ -136,17 +134,15 @@ class _Card extends ConsumerWidget {
             children: [
               if (a.pinned) ...[
                 Icon(Icons.push_pin,
-                    size: 14, color: Sanctuary.tone(context, Sanctuary.auroraAmber)),
+                    size: 14, color: Sanctuary.tone(context, Sanctuary.music)),
                 const SizedBox(width: 4),
-                Text('PINNED',
-                    style: Sanctuary.mono(
-                        fontSize: 9,
-                        color: Sanctuary.tone(context, Sanctuary.auroraAmber),
+                Text('Pinned',
+                    style: Sanctuary.label(color: Sanctuary.tone(context, Sanctuary.music),
                         fontWeight: FontWeight.w700)),
                 const SizedBox(width: 10),
               ],
               Text(DateFormat.MMMd().add_jm().format(a.createdAt),
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
               const Spacer(),
               if (isLeader)
                 PopupMenuButton<String>(
@@ -196,7 +192,7 @@ class _Card extends ConsumerWidget {
               p: TextStyle(
                   color: cs.onSurface, fontSize: 14, height: 1.5),
               a: TextStyle(
-                  color: cs.secondary,
+                  color: cs.primary,
                   decoration: TextDecoration.underline),
             ),
           ),

@@ -64,6 +64,11 @@ final upcomingScheduleStreamProvider =
   return db.watchUpcomingAssignments();
 });
 
+/// Who is away on which day, from today on.
+final awayStreamProvider = StreamProvider<List<AwayRow>>((ref) {
+  return ref.watch(appDbProvider).watchAway();
+});
+
 final devotionsStreamProvider = StreamProvider<List<DevotionRow>>((ref) {
   return ref.watch(appDbProvider).watchDevotions();
 });

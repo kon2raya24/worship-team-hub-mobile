@@ -42,12 +42,8 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 6),
       child: Text(
-        label.toUpperCase(),
-        style: Sanctuary.mono(
-          fontSize: 11,
-          color: Sanctuary.tone(context, Sanctuary.auroraCyan),
-          fontWeight: FontWeight.w600,
-        ),
+        label,
+        style: Sanctuary.label(color: Sanctuary.tone(context, Sanctuary.accent), fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -66,7 +62,7 @@ class _LineWidget extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final chordStyle = Sanctuary.mono(
       fontSize: fontSize,
-      color: Sanctuary.tone(context, Sanctuary.auroraCyan),
+      color: Sanctuary.tone(context, Sanctuary.music),
       fontWeight: FontWeight.w600,
       letterSpacing: 0,
     );
@@ -125,7 +121,10 @@ class _Segment extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Chordless segments still take a chord's height, so lyrics line up.
-        Text(chordDisplay, style: chordStyle.copyWith(height: 1.2)),
+        Text(chordDisplay,
+            style: chordStyle.copyWith(
+                height: 1.2,
+                color: ChordPro.isLabel(chordText) ? Theme.of(context).colorScheme.primary : null)),
         Text(lyricText, style: lyricStyle),
       ],
     );

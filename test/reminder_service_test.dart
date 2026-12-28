@@ -34,6 +34,7 @@ void main() {
             serviceDate: DateTime(now.year, now.month, now.day + days),
             userId: 'u',
             role: 'Keys',
+            status: 'pending',
           ),
         );
     final stale = ReminderService.sync([on(7), on(14)], 'u');

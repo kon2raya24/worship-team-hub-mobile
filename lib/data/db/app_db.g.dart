@@ -1242,8 +1242,20 @@ class $ProfilesTable extends Profiles
     requiredDuringInsert: false,
     defaultValue: const Constant('member'),
   );
+  static const VerificationMeta _instrumentsCsvMeta = const VerificationMeta(
+    'instrumentsCsv',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, displayName, role];
+  late final GeneratedColumn<String> instrumentsCsv = GeneratedColumn<String>(
+    'instruments_csv',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, displayName, role, instrumentsCsv];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1278,6 +1290,15 @@ class $ProfilesTable extends Profiles
         role.isAcceptableOrUnknown(data['role']!, _roleMeta),
       );
     }
+    if (data.containsKey('instruments_csv')) {
+      context.handle(
+        _instrumentsCsvMeta,
+        instrumentsCsv.isAcceptableOrUnknown(
+          data['instruments_csv']!,
+          _instrumentsCsvMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1299,6 +1320,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.string,
         data['${effectivePrefix}role'],
       )!,
+      instrumentsCsv: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instruments_csv'],
+      )!,
     );
   }
 
@@ -1312,10 +1337,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   final String id;
   final String displayName;
   final String role;
+  final String instrumentsCsv;
   const ProfileRow({
     required this.id,
     required this.displayName,
     required this.role,
+    required this.instrumentsCsv,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1323,6 +1350,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     map['id'] = Variable<String>(id);
     map['display_name'] = Variable<String>(displayName);
     map['role'] = Variable<String>(role);
+    map['instruments_csv'] = Variable<String>(instrumentsCsv);
     return map;
   }
 
@@ -1331,6 +1359,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       id: Value(id),
       displayName: Value(displayName),
       role: Value(role),
+      instrumentsCsv: Value(instrumentsCsv),
     );
   }
 
@@ -1343,6 +1372,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       id: serializer.fromJson<String>(json['id']),
       displayName: serializer.fromJson<String>(json['displayName']),
       role: serializer.fromJson<String>(json['role']),
+      instrumentsCsv: serializer.fromJson<String>(json['instrumentsCsv']),
     );
   }
   @override
@@ -1352,15 +1382,21 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       'id': serializer.toJson<String>(id),
       'displayName': serializer.toJson<String>(displayName),
       'role': serializer.toJson<String>(role),
+      'instrumentsCsv': serializer.toJson<String>(instrumentsCsv),
     };
   }
 
-  ProfileRow copyWith({String? id, String? displayName, String? role}) =>
-      ProfileRow(
-        id: id ?? this.id,
-        displayName: displayName ?? this.displayName,
-        role: role ?? this.role,
-      );
+  ProfileRow copyWith({
+    String? id,
+    String? displayName,
+    String? role,
+    String? instrumentsCsv,
+  }) => ProfileRow(
+    id: id ?? this.id,
+    displayName: displayName ?? this.displayName,
+    role: role ?? this.role,
+    instrumentsCsv: instrumentsCsv ?? this.instrumentsCsv,
+  );
   ProfileRow copyWithCompanion(ProfilesCompanion data) {
     return ProfileRow(
       id: data.id.present ? data.id.value : this.id,
@@ -1368,6 +1404,9 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
           ? data.displayName.value
           : this.displayName,
       role: data.role.present ? data.role.value : this.role,
+      instrumentsCsv: data.instrumentsCsv.present
+          ? data.instrumentsCsv.value
+          : this.instrumentsCsv,
     );
   }
 
@@ -1376,37 +1415,42 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     return (StringBuffer('ProfileRow(')
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
-          ..write('role: $role')
+          ..write('role: $role, ')
+          ..write('instrumentsCsv: $instrumentsCsv')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, displayName, role);
+  int get hashCode => Object.hash(id, displayName, role, instrumentsCsv);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ProfileRow &&
           other.id == this.id &&
           other.displayName == this.displayName &&
-          other.role == this.role);
+          other.role == this.role &&
+          other.instrumentsCsv == this.instrumentsCsv);
 }
 
 class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   final Value<String> id;
   final Value<String> displayName;
   final Value<String> role;
+  final Value<String> instrumentsCsv;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.displayName = const Value.absent(),
     this.role = const Value.absent(),
+    this.instrumentsCsv = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
     required String id,
     required String displayName,
     this.role = const Value.absent(),
+    this.instrumentsCsv = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        displayName = Value(displayName);
@@ -1414,12 +1458,14 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Expression<String>? id,
     Expression<String>? displayName,
     Expression<String>? role,
+    Expression<String>? instrumentsCsv,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (displayName != null) 'display_name': displayName,
       if (role != null) 'role': role,
+      if (instrumentsCsv != null) 'instruments_csv': instrumentsCsv,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1428,12 +1474,14 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Value<String>? id,
     Value<String>? displayName,
     Value<String>? role,
+    Value<String>? instrumentsCsv,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
       displayName: displayName ?? this.displayName,
       role: role ?? this.role,
+      instrumentsCsv: instrumentsCsv ?? this.instrumentsCsv,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1450,6 +1498,9 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     if (role.present) {
       map['role'] = Variable<String>(role.value);
     }
+    if (instrumentsCsv.present) {
+      map['instruments_csv'] = Variable<String>(instrumentsCsv.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1462,6 +1513,7 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
           ..write('role: $role, ')
+          ..write('instrumentsCsv: $instrumentsCsv, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1512,8 +1564,18 @@ class $ScheduleAssignmentsTable extends ScheduleAssignments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  List<GeneratedColumn> get $columns => [id, serviceDate, userId, role];
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, serviceDate, userId, role, status];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1558,6 +1620,12 @@ class $ScheduleAssignmentsTable extends ScheduleAssignments
     } else if (isInserting) {
       context.missing(_roleMeta);
     }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
     return context;
   }
 
@@ -1583,6 +1651,10 @@ class $ScheduleAssignmentsTable extends ScheduleAssignments
         DriftSqlType.string,
         data['${effectivePrefix}role'],
       )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
     );
   }
 
@@ -1598,11 +1670,15 @@ class ScheduleAssignmentRow extends DataClass
   final DateTime serviceDate;
   final String userId;
   final String role;
+
+  /// pending | accepted | declined
+  final String status;
   const ScheduleAssignmentRow({
     required this.id,
     required this.serviceDate,
     required this.userId,
     required this.role,
+    required this.status,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1611,6 +1687,7 @@ class ScheduleAssignmentRow extends DataClass
     map['service_date'] = Variable<DateTime>(serviceDate);
     map['user_id'] = Variable<String>(userId);
     map['role'] = Variable<String>(role);
+    map['status'] = Variable<String>(status);
     return map;
   }
 
@@ -1620,6 +1697,7 @@ class ScheduleAssignmentRow extends DataClass
       serviceDate: Value(serviceDate),
       userId: Value(userId),
       role: Value(role),
+      status: Value(status),
     );
   }
 
@@ -1633,6 +1711,7 @@ class ScheduleAssignmentRow extends DataClass
       serviceDate: serializer.fromJson<DateTime>(json['serviceDate']),
       userId: serializer.fromJson<String>(json['userId']),
       role: serializer.fromJson<String>(json['role']),
+      status: serializer.fromJson<String>(json['status']),
     );
   }
   @override
@@ -1643,6 +1722,7 @@ class ScheduleAssignmentRow extends DataClass
       'serviceDate': serializer.toJson<DateTime>(serviceDate),
       'userId': serializer.toJson<String>(userId),
       'role': serializer.toJson<String>(role),
+      'status': serializer.toJson<String>(status),
     };
   }
 
@@ -1651,11 +1731,13 @@ class ScheduleAssignmentRow extends DataClass
     DateTime? serviceDate,
     String? userId,
     String? role,
+    String? status,
   }) => ScheduleAssignmentRow(
     id: id ?? this.id,
     serviceDate: serviceDate ?? this.serviceDate,
     userId: userId ?? this.userId,
     role: role ?? this.role,
+    status: status ?? this.status,
   );
   ScheduleAssignmentRow copyWithCompanion(ScheduleAssignmentsCompanion data) {
     return ScheduleAssignmentRow(
@@ -1665,6 +1747,7 @@ class ScheduleAssignmentRow extends DataClass
           : this.serviceDate,
       userId: data.userId.present ? data.userId.value : this.userId,
       role: data.role.present ? data.role.value : this.role,
+      status: data.status.present ? data.status.value : this.status,
     );
   }
 
@@ -1674,13 +1757,14 @@ class ScheduleAssignmentRow extends DataClass
           ..write('id: $id, ')
           ..write('serviceDate: $serviceDate, ')
           ..write('userId: $userId, ')
-          ..write('role: $role')
+          ..write('role: $role, ')
+          ..write('status: $status')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, serviceDate, userId, role);
+  int get hashCode => Object.hash(id, serviceDate, userId, role, status);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1688,7 +1772,8 @@ class ScheduleAssignmentRow extends DataClass
           other.id == this.id &&
           other.serviceDate == this.serviceDate &&
           other.userId == this.userId &&
-          other.role == this.role);
+          other.role == this.role &&
+          other.status == this.status);
 }
 
 class ScheduleAssignmentsCompanion
@@ -1697,12 +1782,14 @@ class ScheduleAssignmentsCompanion
   final Value<DateTime> serviceDate;
   final Value<String> userId;
   final Value<String> role;
+  final Value<String> status;
   final Value<int> rowid;
   const ScheduleAssignmentsCompanion({
     this.id = const Value.absent(),
     this.serviceDate = const Value.absent(),
     this.userId = const Value.absent(),
     this.role = const Value.absent(),
+    this.status = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ScheduleAssignmentsCompanion.insert({
@@ -1710,6 +1797,7 @@ class ScheduleAssignmentsCompanion
     required DateTime serviceDate,
     required String userId,
     required String role,
+    this.status = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        serviceDate = Value(serviceDate),
@@ -1720,6 +1808,7 @@ class ScheduleAssignmentsCompanion
     Expression<DateTime>? serviceDate,
     Expression<String>? userId,
     Expression<String>? role,
+    Expression<String>? status,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1727,6 +1816,7 @@ class ScheduleAssignmentsCompanion
       if (serviceDate != null) 'service_date': serviceDate,
       if (userId != null) 'user_id': userId,
       if (role != null) 'role': role,
+      if (status != null) 'status': status,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1736,6 +1826,7 @@ class ScheduleAssignmentsCompanion
     Value<DateTime>? serviceDate,
     Value<String>? userId,
     Value<String>? role,
+    Value<String>? status,
     Value<int>? rowid,
   }) {
     return ScheduleAssignmentsCompanion(
@@ -1743,6 +1834,7 @@ class ScheduleAssignmentsCompanion
       serviceDate: serviceDate ?? this.serviceDate,
       userId: userId ?? this.userId,
       role: role ?? this.role,
+      status: status ?? this.status,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1762,6 +1854,9 @@ class ScheduleAssignmentsCompanion
     if (role.present) {
       map['role'] = Variable<String>(role.value);
     }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1775,6 +1870,217 @@ class ScheduleAssignmentsCompanion
           ..write('serviceDate: $serviceDate, ')
           ..write('userId: $userId, ')
           ..write('role: $role, ')
+          ..write('status: $status, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UnavailableDatesTable extends UnavailableDates
+    with TableInfo<$UnavailableDatesTable, AwayRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UnavailableDatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [userId, day];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'unavailable_dates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AwayRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId, day};
+  @override
+  AwayRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AwayRow(
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+    );
+  }
+
+  @override
+  $UnavailableDatesTable createAlias(String alias) {
+    return $UnavailableDatesTable(attachedDatabase, alias);
+  }
+}
+
+class AwayRow extends DataClass implements Insertable<AwayRow> {
+  final String userId;
+
+  /// `yyyy-MM-dd`, as the server sends it.
+  final String day;
+  const AwayRow({required this.userId, required this.day});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
+    map['day'] = Variable<String>(day);
+    return map;
+  }
+
+  UnavailableDatesCompanion toCompanion(bool nullToAbsent) {
+    return UnavailableDatesCompanion(userId: Value(userId), day: Value(day));
+  }
+
+  factory AwayRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AwayRow(
+      userId: serializer.fromJson<String>(json['userId']),
+      day: serializer.fromJson<String>(json['day']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
+      'day': serializer.toJson<String>(day),
+    };
+  }
+
+  AwayRow copyWith({String? userId, String? day}) =>
+      AwayRow(userId: userId ?? this.userId, day: day ?? this.day);
+  AwayRow copyWithCompanion(UnavailableDatesCompanion data) {
+    return AwayRow(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      day: data.day.present ? data.day.value : this.day,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AwayRow(')
+          ..write('userId: $userId, ')
+          ..write('day: $day')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(userId, day);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AwayRow &&
+          other.userId == this.userId &&
+          other.day == this.day);
+}
+
+class UnavailableDatesCompanion extends UpdateCompanion<AwayRow> {
+  final Value<String> userId;
+  final Value<String> day;
+  final Value<int> rowid;
+  const UnavailableDatesCompanion({
+    this.userId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UnavailableDatesCompanion.insert({
+    required String userId,
+    required String day,
+    this.rowid = const Value.absent(),
+  }) : userId = Value(userId),
+       day = Value(day);
+  static Insertable<AwayRow> custom({
+    Expression<String>? userId,
+    Expression<String>? day,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (day != null) 'day': day,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UnavailableDatesCompanion copyWith({
+    Value<String>? userId,
+    Value<String>? day,
+    Value<int>? rowid,
+  }) {
+    return UnavailableDatesCompanion(
+      userId: userId ?? this.userId,
+      day: day ?? this.day,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UnavailableDatesCompanion(')
+          ..write('userId: $userId, ')
+          ..write('day: $day, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3336,6 +3642,9 @@ abstract class _$AppDb extends GeneratedDatabase {
   late final $ProfilesTable profiles = $ProfilesTable(this);
   late final $ScheduleAssignmentsTable scheduleAssignments =
       $ScheduleAssignmentsTable(this);
+  late final $UnavailableDatesTable unavailableDates = $UnavailableDatesTable(
+    this,
+  );
   late final $DevotionsTable devotions = $DevotionsTable(this);
   late final $PrayerRequestsTable prayerRequests = $PrayerRequestsTable(this);
   late final $AnnouncementsTable announcements = $AnnouncementsTable(this);
@@ -3350,6 +3659,7 @@ abstract class _$AppDb extends GeneratedDatabase {
     setlistSongs,
     profiles,
     scheduleAssignments,
+    unavailableDates,
     devotions,
     prayerRequests,
     announcements,
@@ -4017,6 +4327,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       required String id,
       required String displayName,
       Value<String> role,
+      Value<String> instrumentsCsv,
       Value<int> rowid,
     });
 typedef $$ProfilesTableUpdateCompanionBuilder =
@@ -4024,6 +4335,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> displayName,
       Value<String> role,
+      Value<String> instrumentsCsv,
       Value<int> rowid,
     });
 
@@ -4047,6 +4359,11 @@ class $$ProfilesTableFilterComposer extends Composer<_$AppDb, $ProfilesTable> {
 
   ColumnFilters<String> get role => $composableBuilder(
     column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get instrumentsCsv => $composableBuilder(
+    column: $table.instrumentsCsv,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4074,6 +4391,11 @@ class $$ProfilesTableOrderingComposer
     column: $table.role,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get instrumentsCsv => $composableBuilder(
+    column: $table.instrumentsCsv,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -4095,6 +4417,11 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<String> get role =>
       $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get instrumentsCsv => $composableBuilder(
+    column: $table.instrumentsCsv,
+    builder: (column) => column,
+  );
 }
 
 class $$ProfilesTableTableManager
@@ -4128,11 +4455,13 @@ class $$ProfilesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> displayName = const Value.absent(),
                 Value<String> role = const Value.absent(),
+                Value<String> instrumentsCsv = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 displayName: displayName,
                 role: role,
+                instrumentsCsv: instrumentsCsv,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4140,11 +4469,13 @@ class $$ProfilesTableTableManager
                 required String id,
                 required String displayName,
                 Value<String> role = const Value.absent(),
+                Value<String> instrumentsCsv = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 displayName: displayName,
                 role: role,
+                instrumentsCsv: instrumentsCsv,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4184,6 +4515,7 @@ typedef $$ScheduleAssignmentsTableCreateCompanionBuilder =
       required DateTime serviceDate,
       required String userId,
       required String role,
+      Value<String> status,
       Value<int> rowid,
     });
 typedef $$ScheduleAssignmentsTableUpdateCompanionBuilder =
@@ -4192,6 +4524,7 @@ typedef $$ScheduleAssignmentsTableUpdateCompanionBuilder =
       Value<DateTime> serviceDate,
       Value<String> userId,
       Value<String> role,
+      Value<String> status,
       Value<int> rowid,
     });
 
@@ -4221,6 +4554,11 @@ class $$ScheduleAssignmentsTableFilterComposer
 
   ColumnFilters<String> get role => $composableBuilder(
     column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4253,6 +4591,11 @@ class $$ScheduleAssignmentsTableOrderingComposer
     column: $table.role,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ScheduleAssignmentsTableAnnotationComposer
@@ -4277,6 +4620,9 @@ class $$ScheduleAssignmentsTableAnnotationComposer
 
   GeneratedColumn<String> get role =>
       $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 }
 
 class $$ScheduleAssignmentsTableTableManager
@@ -4326,12 +4672,14 @@ class $$ScheduleAssignmentsTableTableManager
                 Value<DateTime> serviceDate = const Value.absent(),
                 Value<String> userId = const Value.absent(),
                 Value<String> role = const Value.absent(),
+                Value<String> status = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ScheduleAssignmentsCompanion(
                 id: id,
                 serviceDate: serviceDate,
                 userId: userId,
                 role: role,
+                status: status,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4340,12 +4688,14 @@ class $$ScheduleAssignmentsTableTableManager
                 required DateTime serviceDate,
                 required String userId,
                 required String role,
+                Value<String> status = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ScheduleAssignmentsCompanion.insert(
                 id: id,
                 serviceDate: serviceDate,
                 userId: userId,
                 role: role,
+                status: status,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4386,6 +4736,152 @@ typedef $$ScheduleAssignmentsTableProcessedTableManager =
         >,
       ),
       ScheduleAssignmentRow,
+      PrefetchHooks Function()
+    >;
+typedef $$UnavailableDatesTableCreateCompanionBuilder =
+    UnavailableDatesCompanion Function({
+      required String userId,
+      required String day,
+      Value<int> rowid,
+    });
+typedef $$UnavailableDatesTableUpdateCompanionBuilder =
+    UnavailableDatesCompanion Function({
+      Value<String> userId,
+      Value<String> day,
+      Value<int> rowid,
+    });
+
+class $$UnavailableDatesTableFilterComposer
+    extends Composer<_$AppDb, $UnavailableDatesTable> {
+  $$UnavailableDatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UnavailableDatesTableOrderingComposer
+    extends Composer<_$AppDb, $UnavailableDatesTable> {
+  $$UnavailableDatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UnavailableDatesTableAnnotationComposer
+    extends Composer<_$AppDb, $UnavailableDatesTable> {
+  $$UnavailableDatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+}
+
+class $$UnavailableDatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $UnavailableDatesTable,
+          AwayRow,
+          $$UnavailableDatesTableFilterComposer,
+          $$UnavailableDatesTableOrderingComposer,
+          $$UnavailableDatesTableAnnotationComposer,
+          $$UnavailableDatesTableCreateCompanionBuilder,
+          $$UnavailableDatesTableUpdateCompanionBuilder,
+          (AwayRow, BaseReferences<_$AppDb, $UnavailableDatesTable, AwayRow>),
+          AwayRow,
+          PrefetchHooks Function()
+        > {
+  $$UnavailableDatesTableTableManager(_$AppDb db, $UnavailableDatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UnavailableDatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UnavailableDatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UnavailableDatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> userId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UnavailableDatesCompanion(
+                userId: userId,
+                day: day,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String userId,
+                required String day,
+                Value<int> rowid = const Value.absent(),
+              }) => UnavailableDatesCompanion.insert(
+                userId: userId,
+                day: day,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UnavailableDatesTable, AwayRow>(table),
+                  BaseReferences<_$AppDb, $UnavailableDatesTable, AwayRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UnavailableDatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $UnavailableDatesTable,
+      AwayRow,
+      $$UnavailableDatesTableFilterComposer,
+      $$UnavailableDatesTableOrderingComposer,
+      $$UnavailableDatesTableAnnotationComposer,
+      $$UnavailableDatesTableCreateCompanionBuilder,
+      $$UnavailableDatesTableUpdateCompanionBuilder,
+      (AwayRow, BaseReferences<_$AppDb, $UnavailableDatesTable, AwayRow>),
+      AwayRow,
       PrefetchHooks Function()
     >;
 typedef $$DevotionsTableCreateCompanionBuilder =
@@ -5274,6 +5770,8 @@ class $AppDbManager {
       $$ProfilesTableTableManager(_db, _db.profiles);
   $$ScheduleAssignmentsTableTableManager get scheduleAssignments =>
       $$ScheduleAssignmentsTableTableManager(_db, _db.scheduleAssignments);
+  $$UnavailableDatesTableTableManager get unavailableDates =>
+      $$UnavailableDatesTableTableManager(_db, _db.unavailableDates);
   $$DevotionsTableTableManager get devotions =>
       $$DevotionsTableTableManager(_db, _db.devotions);
   $$PrayerRequestsTableTableManager get prayerRequests =>

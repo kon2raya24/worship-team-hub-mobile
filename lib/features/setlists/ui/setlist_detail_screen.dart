@@ -6,10 +6,13 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/env.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../../../data/db/app_db.dart';
 import '../../../data/sync/providers.dart';
 import '../../../data/sync/sync_service.dart';
 import '../../auth/auth_provider.dart';
+import '../../schedule/roster.dart';
+import '../../schedule/ui/roster_widgets.dart';
 
 class SetlistDetailScreen extends ConsumerStatefulWidget {
   const SetlistDetailScreen({super.key, required this.setlistId});
@@ -128,11 +131,6 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
         ),
         title: const Text('Setlist'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.play_circle_outline, size: 22),
-            tooltip: 'Perform',
-            onPressed: () => context.push('/perform/$setlistId'),
-          ),
           if (isLeader)
             IconButton(
               icon: const Icon(Icons.ios_share, size: 20),
@@ -155,8 +153,6 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
       ),
       floatingActionButton: isLeader
           ? FloatingActionButton.extended(
-              backgroundColor: cs.secondary,
-              foregroundColor: cs.onSecondary,
               onPressed: () => context.push('/setlists/$setlistId/add-song'),
               icon: const Icon(Icons.library_music_outlined),
               label: const Text('Add song'),
@@ -181,7 +177,8 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
           final list = _ordered!;
 
           final header =
-              setlist != null ? _SetlistHeader(setlist: setlist) : null;
+              setlist != null ? _SetlistHeader(setlist: setlist, hasSongs: list.isNotEmpty) : null;
+          final team = setlist == null ? null : _DayTeam(date: setlist.serviceDate);
 
           if (list.isEmpty) {
             return ListView(
@@ -206,6 +203,7 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
             // Long-press a row to drag it into a new position.
             return ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              footer: team,
               header: header == null
                   ? null
                   : Padding(
@@ -243,6 +241,7 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
                       ),
                     ),
                   ),
+              ?team,
             ],
           );
         },
@@ -251,9 +250,30 @@ class _SetlistDetailScreenState extends ConsumerState<SetlistDetailScreen> {
   }
 }
 
+/// Who is down for that day, from today on.
+class _DayTeam extends ConsumerWidget {
+  const _DayTeam({required this.date});
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final team = sortRoster((ref.watch(upcomingScheduleStreamProvider).value ?? const <UpcomingAssignment>[])
+        .where((a) => a.assignment.serviceDate == date));
+    if (team.isEmpty) return const SizedBox.shrink();
+    final uid = ref.watch(currentProfileProvider).value?.id;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: SectionCard(title: 'Serving that day', children: [
+        for (final a in team) RosterRow(a: a, isMe: a.assignment.userId == uid),
+      ]),
+    );
+  }
+}
+
 class _SetlistHeader extends StatelessWidget {
-  const _SetlistHeader({required this.setlist});
+  const _SetlistHeader({required this.setlist, required this.hasSongs});
   final SetlistRow setlist;
+  final bool hasSongs;
 
   @override
   Widget build(BuildContext context) {
@@ -262,24 +282,6 @@ class _SetlistHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(
-              Icons.calendar_today_outlined,
-              color: cs.primary,
-              size: 14,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              DateFormat('EEE').format(date).toUpperCase(),
-              style: Sanctuary.mono(
-                fontSize: 11,
-                color: cs.primary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
         Text(
           DateFormat('EEEE, MMMM d').format(date),
           style: Sanctuary.display(fontSize: 24),
@@ -297,8 +299,16 @@ class _SetlistHeader extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Text(
               setlist.notes!,
-              style: TextStyle(color: cs.onSurface, fontSize: 13),
+              style: TextStyle(color: cs.onSurface, fontSize: 14),
             ),
+          ),
+        ],
+        if (hasSongs) ...[
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () => context.push('/perform/${setlist.id}'),
+            icon: const Icon(Icons.play_circle_outline, size: 20),
+            label: const Text('Open on stage'),
           ),
         ],
       ],
@@ -382,28 +392,7 @@ class _SetlistSongRow extends ConsumerWidget {
               ),
               if ((displayKey ?? '').isNotEmpty) ...[
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: cs.secondary.withValues(alpha: 0.1),
-                    border: Border.all(
-                      color: cs.secondary.withValues(alpha: 0.3),
-                    ),
-                    borderRadius: BorderRadius.circular(Sanctuary.radiusSm),
-                  ),
-                  child: Text(
-                    displayKey!,
-                    style: Sanctuary.mono(
-                      fontSize: 12,
-                      color: cs.secondary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                ),
+                KeyBadge(displayKey!),
               ],
               if (isLeader)
                 IconButton(

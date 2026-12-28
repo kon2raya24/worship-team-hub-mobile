@@ -206,4 +206,12 @@ void main() {
     expect(song.sections.map((s) => s.label), ['Verse 2', 'Chorus']);
     expect(song.sections.map((s) => s.lines.length), [3, 1]);
   });
+
+  test('words in brackets name a section, chords and short marks stay', () {
+    final song = ChordPro.parse('[Verse 1]\n[G]la [N.C.]x\n\n[Chorus]\n[Bm7/F#]la [Bridge] x');
+    expect([for (final s in song.sections) s.label], ['Verse 1', 'Chorus']);
+    expect([for (final s in song.sections.first.lines.single.segments) s.chord], ['G', 'N.C.']);
+    expect([for (final t in ['Bridge', 'Intro', 'Am7', 'D/F#', 'Gsus4', 'N.C.', '4', '*soft']) ChordPro.isLabel(t)],
+        [true, true, false, false, false, false, false, false]);
+  });
 }

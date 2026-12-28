@@ -146,7 +146,7 @@ class SongDetailScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Song not found in local cache.\nPull to sync from the home screen.',
+                  'This song isn’t on this phone yet.\nPull down on Home to refresh.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: cs.onSurfaceVariant),
                 ),
@@ -439,13 +439,13 @@ class _Controls extends StatelessWidget {
                   child: GestureDetector(
                     onTap: transpose != 0 ? onTransposeReset : null,
                     child: _Pill(
-                      label: 'KEY',
+                      label: 'Key',
                       value: (transpose != 0 &&
                               (originalKey ?? '').isNotEmpty &&
                               originalKey != currentKey)
                           ? '${originalKey!} → ${currentKey!}'
                           : currentKey!,
-                      accent: cs.primary,
+                      accent: cs.secondary,
                     ),
                   ),
                 )
@@ -473,9 +473,9 @@ class _Controls extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _MiniPill(
-                    label: 'CAPO',
+                    label: 'Capo',
                     value: '$capo',
-                    accent: cs.secondary,
+                    accent: cs.primary,
                   ),
                   const SizedBox(width: 4),
                   _IconBtn(
@@ -540,7 +540,7 @@ class _MiniPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: Sanctuary.mono(fontSize: 9, color: accent)),
+          Text(label, style: Sanctuary.label(color: accent)),
           const SizedBox(width: 5),
           Text(
             value,
@@ -575,13 +575,13 @@ class _SpeedBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          Icon(Icons.speed, size: 18, color: cs.secondary),
+          Icon(Icons.speed, size: 18, color: cs.primary),
           const SizedBox(width: 8),
           Text(
             speed.toStringAsFixed(1),
             style: Sanctuary.mono(
               fontSize: 12,
-              color: cs.secondary,
+              color: cs.primary,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
             ),
@@ -589,10 +589,10 @@ class _SpeedBar extends StatelessWidget {
           Expanded(
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                activeTrackColor: cs.secondary,
+                activeTrackColor: cs.primary,
                 inactiveTrackColor: cs.outlineVariant,
-                thumbColor: cs.secondary,
-                overlayColor: cs.secondary.withValues(alpha: 0.2),
+                thumbColor: cs.primary,
+                overlayColor: cs.primary.withValues(alpha: 0.2),
                 trackHeight: 2,
               ),
               child: Slider(
@@ -636,7 +636,7 @@ class _Pill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: Sanctuary.mono(fontSize: 10, color: accent)),
+          Text(label, style: Sanctuary.label(color: accent)),
           const SizedBox(width: 6),
           Text(
             value,
@@ -668,8 +668,7 @@ class _IconBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = highlighted ? cs.secondary : null;
+    final accent = highlighted ? cs.primary : null;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -681,7 +680,7 @@ class _IconBtn extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: accent?.withValues(alpha: 0.15) ??
-                (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                cs.surfaceContainer,
             border: Border.all(
               color: accent?.withValues(alpha: 0.4) ?? cs.outlineVariant,
             ),

@@ -341,12 +341,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const BrandMark(size: 64),
                   const SizedBox(height: 16),
                   Text('Worship Hub', style: Sanctuary.display(fontSize: 28)),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Worship · Team · Hub',
-                    style: Sanctuary.mono(
-                        fontSize: 11, color: cs.onSurfaceVariant),
-                  ),
                   const SizedBox(height: 32),
 
                   if (showBiometric) ...[
@@ -440,8 +434,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           materialTapTargetSize:
                                               MaterialTapTargetSize.shrinkWrap,
                                           visualDensity: VisualDensity.compact,
-                                          activeColor: cs.secondary,
-                                          checkColor: cs.onSecondary,
+                                          activeColor: cs.primary,
+                                          checkColor: cs.onPrimary,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -518,7 +512,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Text(
                           'Create an account',
                           style: TextStyle(
-                            color: cs.secondary,
+                            color: cs.primary,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -553,14 +547,9 @@ class _BiometricButton extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.18),
-                  Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.22),
-                ],
-              ),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
               border: Border.all(
-                color: Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.45),
+                color: Sanctuary.tone(context, Sanctuary.accent).withValues(alpha: 0.45),
               ),
               borderRadius: BorderRadius.circular(Sanctuary.radiusLg),
             ),
@@ -569,7 +558,7 @@ class _BiometricButton extends StatelessWidget {
               children: [
                 Icon(
                   Icons.fingerprint,
-                  color: Sanctuary.tone(context, Sanctuary.auroraCyan),
+                  color: Sanctuary.tone(context, Sanctuary.accent),
                   size: 22,
                 ),
                 const SizedBox(width: 10),

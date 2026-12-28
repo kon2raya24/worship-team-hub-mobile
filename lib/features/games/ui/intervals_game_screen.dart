@@ -78,7 +78,7 @@ Widget _nameNotePrompt(String from, MusicInterval interval) {
             const TextSpan(text: 'What note is a '),
             TextSpan(
               text: interval.short,
-              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
+              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.accent), fontFamily: 'monospace'),
             ),
             TextSpan(
               text: ' (${interval.name})',
@@ -87,7 +87,7 @@ Widget _nameNotePrompt(String from, MusicInterval interval) {
             const TextSpan(text: ' above '),
             TextSpan(
               text: from,
-              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+              style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
             ),
             const TextSpan(text: '?'),
           ],
@@ -105,12 +105,12 @@ Widget _nameIntervalPrompt(String from, String to) {
         const TextSpan(text: 'What interval is from '),
         TextSpan(
           text: from,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' up to '),
         TextSpan(
           text: to,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraViolet), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.accent), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '?'),
       ],

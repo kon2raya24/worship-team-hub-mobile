@@ -74,7 +74,15 @@ void main() {
     expect((await db.watchSongNotes('s').first).single.body, 'slow intro');
     await sync.assignToSchedule(serviceDate: DateTime(2099), userId: 'a', role: 'Keys');
     expect((await db.watchUpcomingAssignments().first).single.assignment.role, 'Keys');
-    expect(sync.pendingCount.value, 7);
+    final mine = (await db.watchUpcomingAssignments().first).single.assignment;
+    expect(mine.status, 'pending');
+    await sync.respond([mine.id], yes: true);
+    expect((await db.watchUpcomingAssignments().first).single.assignment.status, 'accepted');
+    await sync.addAway(DateTime(2099, 1, 4));
+    await sync.addAway(DateTime(2099, 1, 11));
+    await sync.removeAway('2099-01-04');
+    expect((await db.watchAway().first).map((r) => (r.userId, r.day)), [('a', '2099-01-11')]);
+    expect(sync.pendingCount.value, 11);
   });
 
   test("they wait for their author's login, then go out in order", () async {
@@ -93,7 +101,8 @@ void main() {
     expect(sent, [
       'DELETE setlist_songs', 'POST prayer_requests', 'POST prayer_requests',
       'PATCH prayer_requests', 'DELETE prayer_requests', 'POST song_notes',
-      'POST schedule_assignments',
+      'POST schedule_assignments', 'POST respond_to_assignment',
+      'POST unavailable_dates', 'POST unavailable_dates', 'DELETE unavailable_dates',
     ]);
     expect(sync.rejectedCount.value, 0);
   });

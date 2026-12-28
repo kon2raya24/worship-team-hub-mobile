@@ -20,7 +20,7 @@ List<Reminder> reminderPlan(
 ) {
   final rolesByDate = <DateTime, List<String>>{};
   for (final a in assignments) {
-    if (a.assignment.userId != userId) continue;
+    if (a.assignment.userId != userId || a.assignment.status == 'declined') continue;
     rolesByDate.putIfAbsent(a.assignment.serviceDate, () => []).add(a.assignment.role);
   }
   return [
@@ -67,7 +67,8 @@ class ReminderService {
       // reminder some minutes late, and by then it has left the plan.
       final serving = {
         for (final a in assignments)
-          if (a.assignment.userId == userId) _idFor(a.assignment.serviceDate),
+          if (a.assignment.userId == userId && a.assignment.status != 'declined')
+            _idFor(a.assignment.serviceDate),
       };
       for (final p in await _plugin.pendingNotificationRequests()) {
         if (!serving.contains(p.id)) await _plugin.cancel(id: p.id);

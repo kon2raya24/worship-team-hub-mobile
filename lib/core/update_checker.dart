@@ -11,7 +11,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'theme.dart';
 
 /// Self-hosted OTA check. Polls the GitHub Releases API for the latest
 /// tag and — if it parses as a higher [Version] than what's baked into the
@@ -130,9 +129,7 @@ class UpdateChecker {
       builder: (ctx) {
         final cs = Theme.of(ctx).colorScheme;
         return AlertDialog(
-        backgroundColor: cs.brightness == Brightness.dark
-            ? Sanctuary.ink2
-            : Sanctuary.lightInk1,
+        backgroundColor: cs.surfaceContainerHigh,
         title: Text('Update available · ${release.tag}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -321,9 +318,7 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
     return PopScope(
       canPop: !downloading, // don't allow dismiss mid-download
       child: AlertDialog(
-        backgroundColor: cs.brightness == Brightness.dark
-            ? Sanctuary.ink2
-            : Sanctuary.lightInk1,
+        backgroundColor: cs.surfaceContainerHigh,
         title: Text('Updating · ${widget.tag}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -336,7 +331,7 @@ class _DownloadInstallDialogState extends State<_DownloadInstallDialog> {
                   value: _progress == 0 ? null : _progress,
                   minHeight: 6,
                   backgroundColor: cs.outlineVariant,
-                  color: cs.secondary,
+                  color: cs.primary,
                 ),
               ),
               const SizedBox(height: 10),

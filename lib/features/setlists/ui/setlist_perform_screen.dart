@@ -43,6 +43,9 @@ class _SetlistPerformScreenState extends ConsumerState<SetlistPerformScreen> {
     super.dispose();
   }
 
+  void _turn(int by) => _pages.animateToPage((_pages.page ?? 0).round() + by,
+      duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+
   void _close() =>
       context.canPop() ? context.pop() : context.go('/setlists/${widget.setlistId}');
 
@@ -64,7 +67,7 @@ class _SetlistPerformScreenState extends ConsumerState<SetlistPerformScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.close),
-                    tooltip: 'Exit perform mode',
+                    tooltip: 'Close',
                     onPressed: _close,
                   ),
                   Expanded(
@@ -73,7 +76,7 @@ class _SetlistPerformScreenState extends ConsumerState<SetlistPerformScreen> {
                           ? ''
                           : '${index + 1} / ${items.length} · ${current.song.title}',
                       overflow: TextOverflow.ellipsis,
-                      style: Sanctuary.mono(fontSize: 12, color: cs.onSurfaceVariant),
+                      style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
                     ),
                   ),
                   IconButton(
@@ -104,6 +107,30 @@ class _SetlistPerformScreenState extends ConsumerState<SetlistPerformScreen> {
                       itemBuilder: (_, i) => _Chart(item: items[i], fontSize: _fontSize),
                     ),
             ),
+            if (items.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+                child: Row(children: [
+                  IconButton(
+                    icon: const Icon(Icons.chevron_left),
+                    tooltip: 'Previous song',
+                    onPressed: index == 0 ? null : () => _turn(-1),
+                  ),
+                  Expanded(
+                    child: index == items.length - 1
+                        ? Text('Last song',
+                            textAlign: TextAlign.end, style: TextStyle(color: cs.onSurfaceVariant))
+                        : TextButton.icon(
+                            style: TextButton.styleFrom(alignment: Alignment.centerRight),
+                            iconAlignment: IconAlignment.end,
+                            onPressed: () => _turn(1),
+                            icon: const Icon(Icons.chevron_right),
+                            label: Text('Next: ${items[index + 1].song.title}',
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
+                  ),
+                ]),
+              ),
           ],
         ),
       ),

@@ -69,7 +69,7 @@ class _TunerScreenState extends State<TunerScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final green = isDark ? Sanctuary.success : Sanctuary.lightSuccess;
+    final green = Sanctuary.tone(context, Sanctuary.success);
     final r = _reading;
     final cents = r?.cents ?? 0;
     final inTune = r != null && cents.abs() <= _inTune;
@@ -132,8 +132,7 @@ class _TunerScreenState extends State<TunerScreen> {
                               : cents < 0
                                   ? '$cents cents · flat ♭ — tune up'
                                   : '+$cents cents · sharp ♯ — tune down',
-                  style: Sanctuary.mono(
-                      fontSize: 11, color: inTune ? green : cs.onSurfaceVariant),
+                  style: Sanctuary.label(color: inTune ? green : cs.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
                 _meter(cs, green, r, cents, inTune),
@@ -163,8 +162,8 @@ class _TunerScreenState extends State<TunerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('REFERENCE PITCH',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Reference pitch',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -273,7 +272,7 @@ class _TunerScreenState extends State<TunerScreen> {
           height: 38,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+            color: cs.surfaceContainer,
             border: Border.all(color: cs.outlineVariant),
             borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
           ),

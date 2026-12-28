@@ -67,7 +67,7 @@ Widget _majorToMinorPrompt(String majorKey) {
         const TextSpan(text: "What's the relative minor of "),
         TextSpan(
           text: majorKey,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
         ),
         const TextSpan(text: ' major?'),
       ],
@@ -84,7 +84,7 @@ Widget _minorToMajorPrompt(String minorKey) {
         const TextSpan(text: "What's the relative major of "),
         TextSpan(
           text: minorKey,
-          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.auroraCyan), fontFamily: 'monospace'),
+          style: TextStyle(color: Sanctuary.tone(context, Sanctuary.teal), fontFamily: 'monospace'),
         ),
         const TextSpan(text: '?'),
       ],

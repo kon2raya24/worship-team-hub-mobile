@@ -9,13 +9,11 @@ class GamesIndexScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         // Tinted ink so chord/grid content doesn't peek through when
         // scrolled to the top.
-        backgroundColor: cs.surfaceContainer.withValues(alpha: 0.85),
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         leading: IconButton(
@@ -23,20 +21,15 @@ class GamesIndexScreen extends StatelessWidget {
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
-        title: const Text('Games'),
+        title: const Text('Practice'),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'PRACTICE',
-              style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Music-theory drills for the worship team.',
-              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+              'Tools for rehearsal, and short drills for theory.',
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14),
             ),
             const SizedBox(height: 18),
             GridView(
@@ -53,73 +46,73 @@ class GamesIndexScreen extends StatelessWidget {
                 _GameTile(
                   title: 'Fretboard',
                   icon: Icons.music_note,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
+                  accent: Sanctuary.tone(context, Sanctuary.teal),
                   path: '/games/fretboard',
                 ),
                 _GameTile(
                   title: 'Metronome',
                   icon: Icons.av_timer,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraAmber),
+                  accent: Sanctuary.tone(context, Sanctuary.music),
                   path: '/games/metronome',
                 ),
                 _GameTile(
                   title: 'Backing track',
                   icon: Icons.album,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraMagenta),
+                  accent: Sanctuary.tone(context, Sanctuary.rose),
                   path: '/games/backing-track',
                 ),
                 _GameTile(
                   title: 'Tuner',
                   icon: Icons.graphic_eq,
-                  accent: isDark ? Sanctuary.success : Sanctuary.lightSuccess,
+                  accent: Sanctuary.tone(context, Sanctuary.success),
                   path: '/games/tuner',
                 ),
                 _GameTile(
                   title: 'Transpose',
                   icon: Icons.swap_horiz,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraViolet),
+                  accent: Sanctuary.tone(context, Sanctuary.accent),
                   path: '/games/transpose',
                 ),
                 _GameTile(
                   title: 'Nashville',
                   icon: Icons.tag,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraAmber),
+                  accent: Sanctuary.tone(context, Sanctuary.music),
                   path: '/games/nashville',
                 ),
                 _GameTile(
                   title: 'Capo math',
                   icon: Icons.straighten,
-                  accent: isDark ? Sanctuary.success : Sanctuary.lightSuccess,
+                  accent: Sanctuary.tone(context, Sanctuary.success),
                   path: '/games/capo',
                 ),
                 _GameTile(
                   title: 'Key sigs',
                   icon: Icons.vpn_key_outlined,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
+                  accent: Sanctuary.tone(context, Sanctuary.teal),
                   path: '/games/keys',
                 ),
                 _GameTile(
                   title: 'BPM tapper',
                   icon: Icons.timer_outlined,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraMagenta),
+                  accent: Sanctuary.tone(context, Sanctuary.rose),
                   path: '/games/bpm',
                 ),
                 _GameTile(
                   title: 'Intervals',
                   icon: Icons.linear_scale,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraMagenta),
+                  accent: Sanctuary.tone(context, Sanctuary.rose),
                   path: '/games/intervals',
                 ),
                 _GameTile(
                   title: 'Chord tones',
                   icon: Icons.adjust,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraCyan),
+                  accent: Sanctuary.tone(context, Sanctuary.teal),
                   path: '/games/chord-tones',
                 ),
                 _GameTile(
                   title: 'Relative key',
                   icon: Icons.swap_vert,
-                  accent: Sanctuary.tone(context, Sanctuary.auroraViolet),
+                  accent: Sanctuary.tone(context, Sanctuary.accent),
                   path: '/games/relative',
                 ),
               ],
@@ -149,7 +142,6 @@ class _GameTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -158,7 +150,7 @@ class _GameTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
           decoration: BoxDecoration(
-            color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+            color: cs.surfaceContainer,
             border: Border.all(color: cs.outlineVariant),
             borderRadius: BorderRadius.circular(Sanctuary.radiusLg),
           ),

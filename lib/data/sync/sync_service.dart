@@ -48,6 +48,11 @@ class PendingWrite {
       : kind = 'delete',
         values = null;
 
+  /// A database function; [table] holds its name.
+  PendingWrite.rpc(this.table, Map<String, dynamic> this.values)
+      : kind = 'rpc',
+        match = const {};
+
   PendingWrite.fromJson(Map<String, dynamic> j)
       : table = j['table'] as String,
         kind = j['kind'] as String,
@@ -57,7 +62,7 @@ class PendingWrite {
         match = (j['match'] as Map<String, dynamic>).cast<String, Object>();
 
   final String table;
-  final String kind; // insert | update | delete
+  final String kind; // insert | update | delete | rpc
   final Map<String, dynamic>? values;
   final Map<String, Object> match; // column → value, ANDed as .eq filters
 
@@ -79,6 +84,10 @@ class PendingWrite {
       };
 
   Future<void> run() async {
+    if (kind == 'rpc') {
+      await supabase.rpc<void>(table, params: values);
+      return;
+    }
     final t = supabase.from(table);
     var q = switch (kind) {
       'insert' => t.insert(values!),
@@ -255,12 +264,13 @@ class SyncService {
     final cutoff = ymd(startOfToday());
 
     final results = await Future.wait([
-      supabase.from('profiles').select('id, display_name, role'),
+      supabase.from('profiles').select('id, display_name, role, instruments'),
       supabase
           .from('schedule_assignments')
-          .select('id, service_date, user_id, role')
+          .select('id, service_date, user_id, role, status')
           .gte('service_date', cutoff)
           .order('service_date'),
+      supabase.from('unavailable_dates').select('user_id, day').gte('day', cutoff),
     ]);
 
     final profileRows = (results[0] as List).map((r) {
@@ -269,6 +279,7 @@ class SyncService {
         id: m['id'] as String,
         displayName: m['display_name'] as String,
         role: Value((m['role'] as String?) ?? 'member'),
+        instrumentsCsv: Value((m['instruments'] as List? ?? const []).join(',')),
       );
     }).toList();
     await _db.replaceAll(_db.profiles, profileRows);
@@ -280,9 +291,16 @@ class SyncService {
         serviceDate: DateTime.parse(m['service_date'] as String),
         userId: m['user_id'] as String,
         role: m['role'] as String,
+        status: Value(m['status'] as String),
       );
     }).toList();
     await _db.replaceUpcomingAssignments(assignmentRows);
+
+    await _db.replaceAll(_db.unavailableDates, [
+      for (final m in (results[2] as List).cast<Map<String, dynamic>>())
+        UnavailableDatesCompanion.insert(
+            userId: m['user_id'] as String, day: m['day'] as String),
+    ]);
   }
 
   Future<void> _syncDevotions() async {
@@ -873,6 +891,43 @@ class SyncService {
       [PendingWrite.delete('schedule_assignments', {'id': id})],
       _syncProfilesAndSchedule);
 
+  // ── Your own answers and dates away ───────────────────────────────
+  /// Says yes or no to every assignment in [ids] (someone's roles on one day).
+  Future<bool> respond(List<String> ids, {required bool yes}) {
+    final answer = yes ? 'accepted' : 'declined';
+    return _send(
+        'Answer',
+        [
+          for (final id in ids)
+            PendingWrite.rpc('respond_to_assignment', {'assignment': id, 'answer': answer}),
+        ],
+        _syncProfilesAndSchedule,
+        applyLocally: () => (_db.update(_db.scheduleAssignments)..where((t) => t.id.isIn(ids)))
+            .write(ScheduleAssignmentsCompanion(status: Value(answer))));
+  }
+
+  Future<bool> addAway(DateTime date) async {
+    final uid = await _userId();
+    if (uid == null) return false;
+    final day = ymd(date);
+    return _send(
+        'Add date away',
+        [PendingWrite.insert('unavailable_dates', {'user_id': uid, 'day': day})],
+        _syncProfilesAndSchedule,
+        applyLocally: () => _db
+            .into(_db.unavailableDates)
+            .insertOnConflictUpdate(UnavailableDatesCompanion.insert(userId: uid, day: day)));
+  }
+
+  Future<bool> removeAway(String day) async {
+    final uid = await _userId();
+    if (uid == null) return false;
+    return _send(
+        'Remove date away',
+        [PendingWrite.delete('unavailable_dates', {'user_id': uid, 'day': day})],
+        _syncProfilesAndSchedule);
+  }
+
   // ── Song notes ────────────────────────────────────────────────────
   /// Pulls every note for one song. Called on-demand when the song detail
   /// screen opens; not part of the global startup sync (would scale badly).
@@ -966,7 +1021,11 @@ class SyncService {
         _syncProfilesAndSchedule,
         applyLocally: () =>
             (_db.update(_db.profiles)..where((t) => t.id.equals(uid)))
-                .write(ProfilesCompanion(displayName: Value(displayName))));
+                .write(ProfilesCompanion(
+                  displayName: Value(displayName),
+                  instrumentsCsv:
+                      instruments == null ? const Value.absent() : Value(instruments.join(',')),
+                )));
   }
 
   /// Leader-only bulk insert. Returns (added, skipped) on success or null

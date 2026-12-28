@@ -115,8 +115,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final success = isDark ? Sanctuary.success : Sanctuary.lightSuccess;
+    final success = Sanctuary.tone(context, Sanctuary.success);
     final themeMode = ref.watch(themeModeProvider);
     final email = supabase.auth.currentUser?.email ?? '';
     if (!_hydrated) {
@@ -145,13 +144,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('ACCOUNT', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                  Text('Account', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 8),
                   Text(email,
                       style: TextStyle(
                           color: cs.onSurfaceVariant, fontSize: 13)),
                   const SizedBox(height: 16),
-                  Text('DISPLAY NAME', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                  Text('Display name', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: _name,
@@ -159,7 +158,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     decoration: const InputDecoration(hintText: 'Your name'),
                   ),
                   const SizedBox(height: 12),
-                  Text('INSTRUMENTS', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                  Text('Instruments', style: Sanctuary.label(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 4),
                   TextField(
                     controller: _instruments,
@@ -195,8 +194,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('APPEARANCE',
-                style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text('Appearance',
+                style: Sanctuary.label(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             GlassCard(
               padding: const EdgeInsets.all(16),
@@ -231,7 +230,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('SECURITY', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text('Security', style: Sanctuary.label(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             const BiometricToggle(),
             const SizedBox(height: 12),
@@ -240,7 +239,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
             ),
             const SizedBox(height: 16),
-            Text('UPDATES', style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text('Updates', style: Sanctuary.label(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             GlassCard(
               padding: const EdgeInsets.all(16),

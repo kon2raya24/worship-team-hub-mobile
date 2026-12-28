@@ -88,8 +88,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final successColor = isDark ? Sanctuary.success : Sanctuary.lightSuccess;
+    final successColor = Sanctuary.tone(context, Sanctuary.success);
     final diff = _bpm > 0 ? _bpm - _target : 0;
     final within = diff.abs() <= 2 && _bpm > 0;
     final close = !within && diff.abs() <= 5 && _bpm > 0;
@@ -100,7 +99,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
         colour = successColor;
         hint = 'On the beat';
       } else if (close) {
-        colour = Sanctuary.tone(context, Sanctuary.auroraAmber);
+        colour = Sanctuary.tone(context, Sanctuary.music);
         hint = 'Drifting';
       } else {
         colour = cs.error;
@@ -128,9 +127,8 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('TARGET BPM',
-                    style: Sanctuary.mono(
-                        fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Target BPM',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -148,23 +146,19 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                             horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: selected
-                              ? cs.secondary.withValues(alpha: 0.15)
-                              : (isDark
-                                  ? Sanctuary.glass1
-                                  : Sanctuary.lightGlass1),
+                              ? cs.primary.withValues(alpha: 0.15)
+                              : cs.surfaceContainer,
                           border: Border.all(
                               color: selected
-                                  ? cs.secondary.withValues(alpha: 0.5)
+                                  ? cs.primary.withValues(alpha: 0.5)
                                   : cs.outlineVariant),
                           borderRadius:
                               BorderRadius.circular(Sanctuary.radiusMd),
                         ),
                         child: Text(
                           '${p.$1} ${p.$2}',
-                          style: Sanctuary.mono(
-                              fontSize: 11,
-                              color: selected
-                                  ? cs.secondary
+                          style: Sanctuary.label(color: selected
+                                  ? cs.primary
                                   : cs.onSurfaceVariant),
                         ),
                       ),
@@ -197,8 +191,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text('custom',
-                        style: Sanctuary.mono(
-                            fontSize: 11, color: cs.onSurfaceVariant)),
+                        style: Sanctuary.label(color: cs.onSurfaceVariant)),
                   ],
                 ),
               ],
@@ -217,9 +210,8 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('YOUR TEMPO',
-                            style: Sanctuary.mono(
-                                fontSize: 10, color: cs.onSurfaceVariant)),
+                        Text('Your tempo',
+                            style: Sanctuary.label(color: cs.onSurfaceVariant)),
                         const SizedBox(height: 2),
                         Text(
                           _bpm > 0 ? '$_bpm' : '—',
@@ -230,15 +222,14 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                         ),
                         Text('BPM',
                             style:
-                                Sanctuary.mono(fontSize: 11, color: colour)),
+                                Sanctuary.label(color: colour)),
                       ],
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('DELTA',
-                            style: Sanctuary.mono(
-                                fontSize: 10, color: cs.onSurfaceVariant)),
+                        Text('Delta',
+                            style: Sanctuary.label(color: cs.onSurfaceVariant)),
                         const SizedBox(height: 2),
                         Text(
                           _bpm > 0
@@ -250,8 +241,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                               color: colour),
                         ),
                         Text(hint,
-                            style: Sanctuary.mono(
-                                fontSize: 11, color: cs.onSurfaceVariant)),
+                            style: Sanctuary.label(color: cs.onSurfaceVariant)),
                       ],
                     ),
                   ],
@@ -267,16 +257,10 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                       height: 140,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.18),
-                            Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.22),
-                            Sanctuary.tone(context, Sanctuary.auroraMagenta).withValues(alpha: 0.18),
-                          ],
-                        ),
+                        color: cs.primary.withValues(alpha: 0.14),
                         border: Border.all(
                           color: _flash
-                              ? Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.7)
+                              ? Sanctuary.tone(context, Sanctuary.teal).withValues(alpha: 0.7)
                               : cs.outlineVariant,
                           width: _flash ? 2 : 1,
                         ),
@@ -293,8 +277,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                                   color: cs.onSurface)),
                           const SizedBox(height: 4),
                           Text('$_taps tap${_taps == 1 ? "" : "s"}',
-                              style: Sanctuary.mono(
-                                  fontSize: 10, color: cs.onSurfaceVariant)),
+                              style: Sanctuary.label(color: cs.onSurfaceVariant)),
                         ],
                       ),
                     ),
@@ -307,7 +290,7 @@ class _BpmGameScreenState extends State<BpmGameScreen> {
                       child: Text(
                         '~4 taps before the reading stabilises. Pause 2 sec to reset.',
                         style: TextStyle(
-                            color: cs.onSurfaceVariant, fontSize: 11),
+                            color: cs.onSurfaceVariant, fontSize: 13),
                       ),
                     ),
                     TextButton.icon(

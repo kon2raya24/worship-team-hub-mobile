@@ -119,7 +119,6 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -141,9 +140,8 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('SERVICE DATE',
-                      style: Sanctuary.mono(
-                          fontSize: 10, color: cs.onSurfaceVariant)),
+                  Text('Service date',
+                      style: Sanctuary.label(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 6),
                   InkWell(
                     onTap: _pickDate,
@@ -152,16 +150,14 @@ class _SetlistComposeScreenState extends ConsumerState<SetlistComposeScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 14),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Sanctuary.glass1
-                            : Sanctuary.lightGlass1,
+                        color: cs.surfaceContainer,
                         border: Border.all(color: cs.outlineVariant),
                         borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
                       ),
                       child: Row(
                         children: [
                           Icon(Icons.calendar_today_outlined,
-                              size: 18, color: cs.secondary),
+                              size: 18, color: cs.primary),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(

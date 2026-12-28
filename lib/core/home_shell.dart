@@ -10,6 +10,7 @@ import '../data/sync/connectivity.dart';
 import '../data/sync/providers.dart';
 import '../data/sync/sync_service.dart';
 import '../features/auth/auth_provider.dart';
+import '../features/schedule/roster.dart';
 import 'push_service.dart';
 import 'reminder_service.dart';
 import 'supabase_client.dart';
@@ -138,9 +139,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
       label: 'Home',
     ),
     _NavItem(
-      icon: Icons.library_music_outlined,
-      activeIcon: Icons.library_music,
-      label: 'Songs',
+      icon: Icons.calendar_month_outlined,
+      activeIcon: Icons.calendar_month,
+      label: 'Schedule',
     ),
     _NavItem(
       icon: Icons.queue_music_outlined,
@@ -148,9 +149,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
       label: 'Setlists',
     ),
     _NavItem(
-      icon: Icons.calendar_month_outlined,
-      activeIcon: Icons.calendar_month,
-      label: 'Schedule',
+      icon: Icons.library_music_outlined,
+      activeIcon: Icons.library_music,
+      label: 'Songs',
     ),
     _NavItem(
       icon: Icons.more_horiz,
@@ -162,12 +163,15 @@ class _HomeShellState extends ConsumerState<HomeShell>
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final unanswered = unansweredDays(
+        ref.watch(upcomingScheduleStreamProvider).value ?? const [],
+        ref.watch(currentProfileProvider).value?.id);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: widget.navShell,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: cs.surfaceContainer.withValues(alpha: 0.95),
+          color: cs.surfaceContainer,
           border: Border(top: BorderSide(color: cs.outlineVariant)),
         ),
         child: SafeArea(
@@ -202,7 +206,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.15,
               child: NavigationBar(
-                height: 60,
+                height: 64,
                 selectedIndex: widget.navShell.currentIndex,
                 labelBehavior:
                     NavigationDestinationLabelBehavior.alwaysShow,
@@ -214,8 +218,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
                 destinations: _items
                     .map(
                       (item) => NavigationDestination(
-                        icon: Icon(item.icon),
-                        selectedIcon: Icon(item.activeIcon),
+                        icon: _badge(item, unanswered, item.icon),
+                        selectedIcon: _badge(item, unanswered, item.activeIcon),
                         label: item.label,
                       ),
                     )
@@ -228,6 +232,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
     );
   }
 }
+
+/// Schedule shows how many days are waiting for this person's answer.
+Widget _badge(_NavItem item, int unanswered, IconData icon) => item.label == 'Schedule'
+    ? Badge.count(count: unanswered, isLabelVisible: unanswered > 0, child: Icon(icon))
+    : Icon(icon);
 
 class _NavItem {
   const _NavItem({

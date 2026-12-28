@@ -55,6 +55,7 @@ class Profiles extends Table {
   TextColumn get id => text()();
   TextColumn get displayName => text()();
   TextColumn get role => text().withDefault(const Constant('member'))();
+  TextColumn get instrumentsCsv => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -68,8 +69,23 @@ class ScheduleAssignments extends Table {
   TextColumn get userId => text()();
   TextColumn get role => text()();
 
+  /// pending | accepted | declined
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Mirrors `public.unavailable_dates`: days someone can't serve.
+@DataClassName('AwayRow')
+class UnavailableDates extends Table {
+  TextColumn get userId => text()();
+
+  /// `yyyy-MM-dd`, as the server sends it.
+  TextColumn get day => text()();
+
+  @override
+  Set<Column> get primaryKey => {userId, day};
 }
 
 @DataClassName('DevotionRow')
@@ -130,6 +146,7 @@ class SongNotes extends Table {
     SetlistSongs,
     Profiles,
     ScheduleAssignments,
+    UnavailableDates,
     Devotions,
     PrayerRequests,
     Announcements,
@@ -143,7 +160,7 @@ class AppDb extends _$AppDb {
   AppDb.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -160,6 +177,14 @@ class AppDb extends _$AppDb {
           }
           if (from < 4) {
             await m.createTable(songNotes);
+          }
+          if (from < 5) {
+            await m.createTable(unavailableDates);
+            // Tables made above already have these columns.
+            if (from >= 2) {
+              await m.addColumn(profiles, profiles.instrumentsCsv);
+              await m.addColumn(scheduleAssignments, scheduleAssignments.status);
+            }
           }
         },
       );
@@ -191,7 +216,7 @@ class AppDb extends _$AppDb {
     final startOfDay = startOfToday();
     return (select(setlists)
           ..where((t) => t.serviceDate.isBiggerOrEqualValue(startOfDay))
-          ..orderBy([(t) => OrderingTerm.asc(t.serviceDate)]))
+          ..orderBy([(t) => OrderingTerm.asc(t.serviceDate), (t) => OrderingTerm.asc(t.theme)]))
         .watch();
   }
 
@@ -205,7 +230,7 @@ class AppDb extends _$AppDb {
     final startOfDay = startOfToday();
     return (select(setlists)
           ..where((t) => t.serviceDate.isSmallerThanValue(startOfDay))
-          ..orderBy([(t) => OrderingTerm.desc(t.serviceDate)]))
+          ..orderBy([(t) => OrderingTerm.desc(t.serviceDate), (t) => OrderingTerm.asc(t.theme)]))
         .watch();
   }
 
@@ -313,6 +338,11 @@ class AppDb extends _$AppDb {
       });
     });
   }
+
+  Stream<List<AwayRow>> watchAway() => (select(unavailableDates)
+        ..where((t) => t.day.isBiggerOrEqualValue(ymd(startOfToday())))
+        ..orderBy([(t) => OrderingTerm.asc(t.day)]))
+      .watch();
 
   Stream<List<DevotionRow>> watchDevotions() =>
       (select(devotions)..orderBy([(t) => OrderingTerm.desc(t.publishedAt)]))

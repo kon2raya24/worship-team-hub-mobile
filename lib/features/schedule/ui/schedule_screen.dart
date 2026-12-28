@@ -4,23 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../../../data/db/app_db.dart';
 import '../../../data/sync/providers.dart';
 import '../../../data/sync/sync_service.dart';
 import '../../auth/auth_provider.dart';
-
-const _roles = [
-  'Worship Leader',
-  'Lead Vocals',
-  'Backing Vocals',
-  'Acoustic Guitar',
-  'Electric Guitar',
-  'Bass Guitar',
-  'Keys',
-  'Drums',
-  'Sound / Tech',
-  'Media / Slides',
-];
+import '../roster.dart';
+import 'roster_widgets.dart';
 
 class ScheduleScreen extends ConsumerWidget {
   const ScheduleScreen({super.key});
@@ -33,56 +23,57 @@ class ScheduleScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, size: 20),
-          tooltip: 'Back',
-          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
-        title: const Text('Sunday schedule'),
+        title: const Text('Schedule'),
+        actions: [
+          if (isLeader)
+            TextButton.icon(
+              onPressed: () => _anotherDate(context),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Another date'),
+            ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: assignments.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
-          child: Text('Failed to load schedule.\n$e',
-              style: TextStyle(color: cs.onSurfaceVariant)),
+          child: Text('Failed to load schedule.\n$e', style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         data: (rows) {
-          final byDate = <DateTime, List<UpcomingAssignment>>{};
-          for (final r in rows) {
-            final d = DateTime(
-              r.assignment.serviceDate.year,
-              r.assignment.serviceDate.month,
-              r.assignment.serviceDate.day,
-            );
-            byDate.putIfAbsent(d, () => []).add(r);
-          }
-          final sundays = nextFourSundays(DateTime.now());
-          final dates = scheduleDates(sundays, byDate.keys);
+          final dates = scheduleDates(
+              nextFourSundays(DateTime.now()), {for (final r in rows) r.assignment.serviceDate});
           return RefreshIndicator(
-            color: Sanctuary.tone(context, Sanctuary.auroraCyan),
             onRefresh: () => ref.read(syncServiceProvider).syncAll(),
             child: ListView.separated(
-              padding: const EdgeInsets.all(10),
-              // One extra item for leaders: the custom-date assigner.
-              itemCount: dates.length + (isLeader ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (_, i) {
-                if (i >= dates.length) return const _CustomDateCard();
-                return _ScheduleCard(
-                  date: dates[i],
-                  assignments: byDate[dates[i]] ?? [],
-                  isFirst: dates[i] == sundays.first,
-                  isLeader: isLeader,
-                );
-              },
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+              itemCount: dates.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, i) => i == dates.length
+                  ? const _DatesAway()
+                  : _DayCard(
+                      date: dates[i],
+                      team: sortRoster(rows.where((r) => r.assignment.serviceDate == dates[i])),
+                      isLeader: isLeader,
+                    ),
             ),
           );
         },
       ),
     );
   }
+
+  Future<void> _anotherDate(BuildContext context) async {
+    final day = await _pickDay(context);
+    if (day != null && context.mounted) showPlanner(context, day);
+  }
 }
+
+Future<DateTime?> _pickDay(BuildContext context) => showDatePicker(
+      context: context,
+      initialDate: nextFourSundays(DateTime.now()).first,
+      firstDate: startOfToday(),
+      lastDate: DateTime(DateTime.now().year + 2),
+    );
 
 List<DateTime> nextFourSundays(DateTime now) {
   final dow = now.weekday;
@@ -96,436 +87,269 @@ List<DateTime> nextFourSundays(DateTime now) {
 }
 
 /// The dates to show: the coming Sundays plus any other day someone is
-/// assigned to (midweek or far-out services made with "Custom date").
+/// assigned to (midweek or far-out services).
 List<DateTime> scheduleDates(
   List<DateTime> sundays,
   Iterable<DateTime> assigned,
 ) =>
     {...sundays, ...assigned}.toList()..sort();
 
-class _ScheduleCard extends ConsumerStatefulWidget {
-  const _ScheduleCard({
-    required this.date,
-    required this.assignments,
-    required this.isFirst,
-    required this.isLeader,
-  });
+/// "Today", "Tomorrow", "In 6 days".
+String relativeDay(DateTime day) {
+  // In UTC, so a clock change can't make a day 23 hours long.
+  final now = DateTime.now();
+  final days = DateTime.utc(day.year, day.month, day.day)
+      .difference(DateTime.utc(now.year, now.month, now.day))
+      .inDays;
+  return switch (days) { 0 => 'Today', 1 => 'Tomorrow', _ => 'In $days days' };
+}
+
+class _DayCard extends ConsumerWidget {
+  const _DayCard({required this.date, required this.team, required this.isLeader});
 
   final DateTime date;
-  final List<UpcomingAssignment> assignments;
-  final bool isFirst;
+  final List<UpcomingAssignment> team;
   final bool isLeader;
-
-  @override
-  ConsumerState<_ScheduleCard> createState() => _ScheduleCardState();
-}
-
-class _ScheduleCardState extends ConsumerState<_ScheduleCard> {
-  ProfileRow? _picked;
-  String _role = _roles.first;
-  bool _busy = false;
-
-  Future<void> _add() async {
-    final p = _picked;
-    if (p == null || _busy) return;
-    setState(() => _busy = true);
-    final ok = await ref.read(syncServiceProvider).assignToSchedule(
-          serviceDate: widget.date,
-          userId: p.id,
-          role: _role,
-        );
-    if (!mounted) return;
-    if (ok) {
-      setState(() => _picked = null);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not assign — check connection.')),
-      );
-    }
-    setState(() => _busy = false);
-  }
-
-  Future<void> _remove(UpcomingAssignment a) async {
-    final ok = await ref.read(syncServiceProvider).unassignSchedule(a.assignment.id);
-    if (!mounted) return;
-    if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not remove.')),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final accent =
-        widget.isFirst ? Sanctuary.tone(context, Sanctuary.auroraCyan) : Sanctuary.tone(context, Sanctuary.auroraViolet);
-    return GlassCard(
-      padding: const EdgeInsets.all(11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(widget.isFirst ? 'THIS SUNDAY' : 'UPCOMING',
-                  style: Sanctuary.mono(fontSize: 10, color: accent)),
-              const Spacer(),
-              Text('${widget.assignments.length} assigned',
-                  style: TextStyle(
-                      color: cs.onSurfaceVariant, fontSize: 11)),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(DateFormat('EEEE, MMM d').format(widget.date),
-              style: Sanctuary.display(fontSize: 17)),
-          const SizedBox(height: 6),
-          if (widget.assignments.isEmpty)
-            Text(
-              'No assignments yet.',
-              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
-            )
-          else
-            ...widget.assignments.map((a) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 1),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.1),
-                          border: Border.all(
-                              color: Sanctuary.tone(context, Sanctuary.auroraCyan)
-                                  .withValues(alpha: 0.25)),
-                          borderRadius:
-                              BorderRadius.circular(Sanctuary.radiusSm),
-                        ),
-                        child: Text(
-                          a.assignment.role.toUpperCase(),
-                          style: Sanctuary.mono(
-                              fontSize: 9,
-                              color: Sanctuary.tone(context, Sanctuary.auroraCyan),
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          a.memberName,
-                          style: TextStyle(
-                              color: cs.onSurface, fontSize: 14),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (widget.isLeader)
-                        IconButton(
-                          icon: Icon(Icons.close,
-                              size: 16, color: cs.onSurfaceVariant),
-                          tooltip: 'Remove',
-                          onPressed: () => _remove(a),
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                              minWidth: 28, minHeight: 28),
-                        ),
-                    ],
-                  ),
-                )),
-          if (widget.isLeader) ...[
-            Divider(color: cs.outlineVariant, height: 12),
-            _AssignForm(
-              picked: _picked,
-              role: _role,
-              busy: _busy,
-              onMemberChanged: (p) => setState(() => _picked = p),
-              onRoleChanged: (r) => setState(() => _role = r),
-              onAdd: _add,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _AssignForm extends ConsumerWidget {
-  const _AssignForm({
-    required this.picked,
-    required this.role,
-    required this.busy,
-    required this.onMemberChanged,
-    required this.onRoleChanged,
-    required this.onAdd,
-  });
-
-  final ProfileRow? picked;
-  final String role;
-  final bool busy;
-  final ValueChanged<ProfileRow?> onMemberChanged;
-  final ValueChanged<String> onRoleChanged;
-  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
-    final profiles = ref.watch(allProfilesProvider);
-    return profiles.when(
-      loading: () => const SizedBox(
-        height: 36,
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      ),
-      error: (e, _) => Text('Members: $e',
-          style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
-      data: (members) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: picked?.id,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    hintText: 'Pick member',
-                  ),
-                  dropdownColor: cs.surfaceContainer,
-                  items: members
-                      .map((m) => DropdownMenuItem(
-                            value: m.id,
-                            child: Text(m.displayName,
-                                style: TextStyle(
-                                    color: cs.onSurface, fontSize: 13),
-                                overflow: TextOverflow.ellipsis),
-                          ))
-                      .toList(),
-                  onChanged: (id) {
-                    final m = members.where((x) => x.id == id).firstOrNull;
-                    onMemberChanged(m);
-                  },
-                ),
+    final uid = ref.watch(currentProfileProvider).value?.id;
+    final mine = [for (final a in team) if (a.assignment.userId == uid) a];
+    final away = {
+      for (final r in ref.watch(awayStreamProvider).value ?? const <AwayRow>[])
+        if (r.day == ymd(date)) r.userId,
+    };
+    final services = [
+      for (final s in ref.watch(upcomingSetlistsStreamProvider).value ?? const <SetlistRow>[])
+        if (s.serviceDate == date) s,
+    ];
+    final confirmed = team.where((a) => a.assignment.status == 'accepted').length;
+    final open = openRoles(team);
+    return GlassCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(DateFormat('EEEE, MMM d').format(date), style: Sanctuary.display(fontSize: 19)),
+              Text(
+                team.isEmpty
+                    ? relativeDay(date)
+                    : '${relativeDay(date)} · $confirmed of ${team.length} confirmed',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: role,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                  ),
-                  dropdownColor: cs.surfaceContainer,
-                  items: _roles
-                      .map((r) => DropdownMenuItem(
-                            value: r,
-                            child: Text(r,
-                                style: Sanctuary.mono(
-                                    fontSize: 12,
-                                    color: cs.onSurface,
-                                    letterSpacing: 0)),
-                          ))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) onRoleChanged(v);
-                  },
-                ),
-              ),
-            ],
+            ]),
           ),
-          const SizedBox(height: 6),
-          FilledButton.icon(
-            onPressed: picked == null || busy ? null : onAdd,
-            style: FilledButton.styleFrom(
-              backgroundColor: cs.secondary,
-              foregroundColor: cs.onSecondary,
-              minimumSize: const Size(0, 40),
+          if (isLeader)
+            IconButton.outlined(
+              onPressed: () => showPlanner(context, date),
+              icon: const Icon(Icons.add, size: 20),
+              tooltip: 'Add someone',
             ),
-            icon: busy
-                ? SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: cs.onSecondary),
-                  )
-                : const Icon(Icons.add, size: 18),
-            label: Text(busy ? 'Adding…' : 'Add member'),
-          ),
+        ]),
+        if (services.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final s in services)
+              ActionChip(
+                avatar: Icon(Icons.queue_music, size: 18, color: cs.onSurfaceVariant),
+                label: Text((s.theme ?? '').isEmpty ? 'Setlist' : s.theme!),
+                onPressed: () => context.push('/setlists/${s.id}'),
+              ),
+          ]),
         ],
-      ),
+        if (mine.isNotEmpty) ...[const SizedBox(height: 12), AnswerCard(mine: mine)],
+        const SizedBox(height: 8),
+        if (team.isEmpty)
+          Text('Nobody is down for this day yet.', style: TextStyle(color: cs.onSurfaceVariant)),
+        for (final a in team)
+          RosterRow(
+            a: a,
+            isMe: a.assignment.userId == uid,
+            away: away.contains(a.assignment.userId),
+            trailing: isLeader
+                ? IconButton(
+                    onPressed: () => _remove(context, ref, a),
+                    icon: Icon(Icons.close, size: 18, color: cs.onSurfaceVariant),
+                    tooltip: 'Remove ${a.memberName} from ${a.assignment.role}',
+                  )
+                : null,
+          ),
+        if (isLeader && team.isNotEmpty && open.isNotEmpty) ...[
+          const Divider(height: 24),
+          Text('Still open', style: Sanctuary.label(color: cs.onSurfaceVariant)),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final role in open)
+              ActionChip(
+                avatar: Icon(Icons.add, size: 16, color: cs.onSurfaceVariant),
+                label: Text(role),
+                tooltip: 'Find someone for $role',
+                onPressed: () => showPlanner(context, date, role: role),
+              ),
+          ]),
+        ],
+      ]),
     );
+  }
+
+  Future<void> _remove(BuildContext context, WidgetRef ref, UpcomingAssignment a) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await ref.read(syncServiceProvider).unassignSchedule(a.assignment.id)) {
+      messenger.showSnackBar(const SnackBar(content: Text('That wasn’t removed. Please try again.')));
+    }
   }
 }
 
-/// Leader-only assigner for an arbitrary date (mirrors the web "Custom date"
-/// section) — useful for special services that aren't one of the next four
-/// Sundays.
-class _CustomDateCard extends ConsumerStatefulWidget {
-  const _CustomDateCard();
+/// "Who can do Keys?": the team for one day, best people to ask first.
+Future<void> showPlanner(BuildContext context, DateTime day, {String? role}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      builder: (_) => _Planner(day: day, role: role),
+    );
+
+class _Planner extends ConsumerStatefulWidget {
+  const _Planner({required this.day, this.role});
+
+  final DateTime day;
+  final String? role;
 
   @override
-  ConsumerState<_CustomDateCard> createState() => _CustomDateCardState();
+  ConsumerState<_Planner> createState() => _PlannerState();
 }
 
-class _CustomDateCardState extends ConsumerState<_CustomDateCard> {
-  DateTime? _date;
-  ProfileRow? _picked;
-  String _role = _roles.first;
-  bool _busy = false;
+class _PlannerState extends ConsumerState<_Planner> {
+  late String _role = widget.role ?? roles.first;
+  String? _saving;
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 2),
-    );
-    if (picked != null) setState(() => _date = picked);
+  Future<void> _pick(ProfileRow m) async {
+    setState(() => _saving = m.id);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await ref
+        .read(syncServiceProvider)
+        .assignToSchedule(serviceDate: widget.day, userId: m.id, role: _role);
+    if (!mounted) return;
+    if (ok) Navigator.of(context).pop();
+    setState(() => _saving = null);
+    messenger.showSnackBar(SnackBar(
+      content: Text(ok
+          ? '${m.displayName} is down for $_role.'
+          : 'That wasn’t saved. Check your connection and try again.'),
+    ));
   }
 
-  Future<void> _add() async {
-    final d = _date;
-    final p = _picked;
-    if (d == null || p == null || _busy) return;
-    setState(() => _busy = true);
-    final ok = await ref.read(syncServiceProvider).assignToSchedule(
-          serviceDate: d,
-          userId: p.id,
-          role: _role,
-        );
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (ok) {
-      setState(() {
-        _picked = null;
-        _date = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Assignment added.')),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not assign — check connection.')),
-      );
-    }
+  String _about(Candidate c) {
+    if (c.away) return 'Away that day';
+    if (c.also.isNotEmpty) return 'Also on ${c.also.join(', ')}';
+    return c.member.instrumentsCsv.split(',').where((i) => i.isNotEmpty).join(', ');
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final profiles = ref.watch(allProfilesProvider);
-    return GlassCard(
-      padding: const EdgeInsets.all(11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('CUSTOM DATE',
-              style:
-                  Sanctuary.mono(fontSize: 10, color: Sanctuary.tone(context, Sanctuary.auroraViolet))),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: _pickDate,
-            borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
-            child: InputDecorator(
-              decoration: InputDecoration(
-                isDense: true,
-                prefixIcon: Icon(Icons.calendar_today,
-                    size: 16, color: cs.onSurfaceVariant),
+    final people = candidates(
+      _role,
+      widget.day,
+      ref.watch(allProfilesProvider).value ?? const [],
+      ref.watch(upcomingScheduleStreamProvider).value ?? const [],
+      ref.watch(awayStreamProvider).value ?? const [],
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.role == null ? 'Add someone' : 'Who can do ${widget.role}?',
+                style: Sanctuary.display(fontSize: 20)),
+            Text(DateFormat('EEEE, MMM d').format(widget.day), style: TextStyle(color: cs.onSurfaceVariant)),
+            if (widget.role == null) ...[
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                initialValue: _role,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Role'),
+                items: [for (final r in roles) DropdownMenuItem(value: r, child: Text(r))],
+                onChanged: (r) => setState(() => _role = r!),
               ),
-              child: Text(
-                _date == null
-                    ? 'Pick a date'
-                    : DateFormat('EEE, MMM d, yyyy').format(_date!),
-                style: TextStyle(
-                  color:
-                      _date == null ? cs.onSurfaceVariant : cs.onSurface,
-                  fontSize: 13,
+            ],
+          ]),
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.fromLTRB(8, 0, 8, 16 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              if (people.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('Everyone is already down for this.', textAlign: TextAlign.center),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          profiles.when(
-            loading: () => const SizedBox(
-              height: 36,
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            ),
-            error: (e, _) => Text('Members: $e',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
-            data: (members) => Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _picked?.id,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      hintText: 'Pick member',
-                    ),
-                    dropdownColor: cs.surfaceContainer,
-                    items: members
-                        .map((m) => DropdownMenuItem(
-                              value: m.id,
-                              child: Text(m.displayName,
-                                  style: TextStyle(
-                                      color: cs.onSurface,
-                                      fontSize: 13),
-                                  overflow: TextOverflow.ellipsis),
-                            ))
-                        .toList(),
-                    onChanged: (id) {
-                      final m =
-                          members.where((x) => x.id == id).firstOrNull;
-                      setState(() => _picked = m);
-                    },
-                  ),
+              for (final c in people)
+                ListTile(
+                  enabled: _saving == null,
+                  leading: Avatar(name: c.member.displayName),
+                  title: Text(c.member.displayName),
+                  subtitle: _about(c).isEmpty
+                      ? null
+                      : Text(_about(c), style: TextStyle(color: c.away ? cs.error : cs.onSurfaceVariant)),
+                  trailing: Text(_saving == c.member.id ? 'Adding…' : 'Add',
+                      style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600, fontSize: 14)),
+                  onTap: () => _pick(c.member),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _role,
-                    isExpanded: true,
-                    decoration: const InputDecoration(isDense: true),
-                    dropdownColor: cs.surfaceContainer,
-                    items: _roles
-                        .map((r) => DropdownMenuItem(
-                              value: r,
-                              child: Text(r,
-                                  style: Sanctuary.mono(
-                                      fontSize: 12,
-                                      color: cs.onSurface,
-                                      letterSpacing: 0)),
-                            ))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _role = v);
-                    },
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
-          const SizedBox(height: 6),
-          FilledButton.icon(
-            onPressed:
-                (_date == null || _picked == null || _busy) ? null : _add,
-            style: FilledButton.styleFrom(
-              backgroundColor: cs.primary,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(0, 40),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The days you can't serve, so nobody plans on you.
+class _DatesAway extends ConsumerWidget {
+  const _DatesAway();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final uid = ref.watch(currentProfileProvider).value?.id;
+    final days = [
+      for (final r in ref.watch(awayStreamProvider).value ?? const <AwayRow>[])
+        if (r.userId == uid) r.day,
+    ];
+    final messenger = ScaffoldMessenger.of(context);
+    Future<void> save(Future<bool> Function(SyncService) op) async {
+      if (!await op(ref.read(syncServiceProvider))) {
+        messenger.showSnackBar(const SnackBar(content: Text('That wasn’t saved. Please try again.')));
+      }
+    }
+
+    return SectionCard(
+      title: 'Dates you’re away',
+      children: [
+        Text('Leaders see this when they plan the team.', style: TextStyle(color: cs.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          for (final day in days)
+            InputChip(
+              label: Text(DateFormat('EEE, MMM d').format(DateTime.parse(day))),
+              deleteButtonTooltipMessage: 'Remove',
+              onDeleted: () => save((s) => s.removeAway(day)),
             ),
-            icon: _busy
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.add, size: 18),
-            label: const Text('Add assignment'),
-          ),
-        ],
-      ),
+        ]),
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final day = await _pickDay(context);
+            if (day != null && !days.contains(ymd(day))) await save((s) => s.addAway(day));
+          },
+          icon: const Icon(Icons.event_busy_outlined, size: 18),
+          label: const Text('Add a date'),
+        ),
+      ],
     );
   }
 }

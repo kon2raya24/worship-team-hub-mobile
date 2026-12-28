@@ -168,7 +168,6 @@ class _TwoFactorSectionState extends ConsumerState<TwoFactorSection> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GlassCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -178,11 +177,10 @@ class _TwoFactorSectionState extends ConsumerState<TwoFactorSection> {
             children: [
               Icon(Icons.shield_outlined,
                   size: 16,
-                  color: isDark ? Sanctuary.success : Sanctuary.lightSuccess),
+                  color: Sanctuary.tone(context, Sanctuary.success)),
               const SizedBox(width: 8),
               Text('TWO-FACTOR',
-                  style: Sanctuary.mono(
-                      fontSize: 10, color: cs.onSurfaceVariant)),
+                  style: Sanctuary.label(color: cs.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 10),
@@ -199,7 +197,6 @@ class _TwoFactorSectionState extends ConsumerState<TwoFactorSection> {
 
   List<Widget> _body() {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     switch (_status) {
       case _Status.loading:
         return const [
@@ -249,7 +246,7 @@ class _TwoFactorSectionState extends ConsumerState<TwoFactorSection> {
           if (_secret != null) ...[
             const SizedBox(height: 12),
             Text('Or enter this key manually:',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             const SizedBox(height: 4),
             SelectableText(
               _secret!,
@@ -298,13 +295,13 @@ class _TwoFactorSectionState extends ConsumerState<TwoFactorSection> {
             children: [
               Icon(Icons.check_circle,
                   size: 16,
-                  color: isDark ? Sanctuary.success : Sanctuary.lightSuccess),
+                  color: Sanctuary.tone(context, Sanctuary.success)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   "2FA is on. You'll enter a code from your app at sign-in.",
                   style: TextStyle(
-                      color: isDark ? Sanctuary.success : Sanctuary.lightSuccess,
+                      color: Sanctuary.tone(context, Sanctuary.success),
                       fontSize: 13),
                 ),
               ),

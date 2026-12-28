@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../../../core/supabase_client.dart';
 import '../../../data/db/app_db.dart';
 import '../../../data/sync/providers.dart';
@@ -36,7 +38,7 @@ class TeamScreen extends ConsumerWidget {
               style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         data: (list) => RefreshIndicator(
-          color: Sanctuary.tone(context, Sanctuary.auroraCyan),
+          color: Sanctuary.tone(context, Sanctuary.accent),
           onRefresh: () async {
             await ref.read(syncServiceProvider).syncAll();
             ref.invalidate(allProfilesProvider);
@@ -50,7 +52,7 @@ class TeamScreen extends ConsumerWidget {
                       child: EmptyState(
                         icon: Icons.groups_outlined,
                         title: 'No members yet',
-                        subtitle: 'Pull down to sync.',
+                        subtitle: 'Pull down to refresh.',
                       ),
                     ),
                   ],
@@ -85,38 +87,16 @@ class _MemberCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLeaderRole = p.role == 'leader';
+    final plays = p.instrumentsCsv.split(',').where((i) => i.isNotEmpty).join(', ');
+    final next = (ref.watch(upcomingScheduleStreamProvider).value ?? const <UpcomingAssignment>[])
+        .where((a) => a.assignment.userId == p.id && a.assignment.status != 'declined')
+        .firstOrNull;
     return GlassCard(
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: isLeaderRole
-                  ? Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.18)
-                  : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
-              border: Border.all(
-                color: isLeaderRole
-                    ? Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.45)
-                    : cs.outlineVariant,
-              ),
-              borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              p.displayName.isEmpty ? '?' : p.displayName[0].toUpperCase(),
-              style: Sanctuary.display(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: isLeaderRole
-                    ? Sanctuary.tone(context, Sanctuary.auroraViolet)
-                    : cs.onSurface,
-              ),
-            ),
-          ),
+          Avatar(name: p.displayName),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -141,54 +121,31 @@ class _MemberCard extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? Sanctuary.glass1
-                              : Sanctuary.lightGlass1,
+                          color: cs.surfaceContainer,
                           border: Border.all(color: cs.outlineVariant),
                           borderRadius:
                               BorderRadius.circular(Sanctuary.radiusSm),
                         ),
-                        child: Text('YOU',
-                            style: Sanctuary.mono(
-                                fontSize: 9, color: cs.onSurfaceVariant)),
+                        child: Text('You',
+                            style: Sanctuary.label(color: cs.onSurfaceVariant)),
                       ),
                     ],
                   ],
                 ),
                 const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isLeaderRole
-                            ? Sanctuary.tone(context, Sanctuary.auroraViolet).withValues(alpha: 0.12)
-                            : Sanctuary.tone(context, Sanctuary.auroraCyan).withValues(alpha: 0.08),
-                        border: Border.all(
-                            color: isLeaderRole
-                                ? Sanctuary.tone(context, Sanctuary.auroraViolet)
-                                    .withValues(alpha: 0.35)
-                                : Sanctuary.tone(context, Sanctuary.auroraCyan)
-                                    .withValues(alpha: 0.25)),
-                        borderRadius:
-                            BorderRadius.circular(Sanctuary.radiusSm),
-                      ),
-                      child: Text(
-                        // Mask the permission role: DB stores leader/member,
-                        // but we surface "Editor"/"Member" like the web app.
-                        isLeaderRole ? 'EDITOR' : 'MEMBER',
-                        style: Sanctuary.mono(
-                          fontSize: 9,
-                          color: isLeaderRole
-                              ? Sanctuary.tone(context, Sanctuary.auroraViolet)
-                              : Sanctuary.tone(context, Sanctuary.auroraCyan),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  // The DB stores leader/member; people see Editor/Member, like the website.
+                  [
+                    if (isLeaderRole) 'Editor',
+                    if (plays.isNotEmpty) plays else if (!isLeaderRole) 'Member',
+                  ].join(' · '),
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
                 ),
+                if (next != null)
+                  Text(
+                    'Serving ${DateFormat('MMM d').format(next.assignment.serviceDate)} · ${next.assignment.role}',
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                  ),
               ],
             ),
           ),

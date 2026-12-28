@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme.dart';
-
 /// The Sanctuary OS brand-mark — conic ring + inner gradient square.
 /// Used on auth screens. Same composition as the launcher icon.
 class BrandMark extends StatelessWidget {
@@ -19,10 +17,10 @@ class BrandMark extends StatelessWidget {
         gradient: const SweepGradient(
           startAngle: 2.4,
           colors: [
-            Sanctuary.auroraCyan,
-            Sanctuary.auroraViolet,
-            Sanctuary.auroraMagenta,
-            Sanctuary.auroraCyan,
+            Color(0xFF00E8FF),
+            Color(0xFF8B5CF6),
+            Color(0xFFFF3AA3),
+            Color(0xFF00E8FF),
           ],
         ),
       ),
@@ -35,7 +33,7 @@ class BrandMark extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Sanctuary.auroraCyan, Sanctuary.auroraViolet],
+              colors: [Color(0xFF00E8FF), Color(0xFF8B5CF6)],
             ),
           ),
         ),

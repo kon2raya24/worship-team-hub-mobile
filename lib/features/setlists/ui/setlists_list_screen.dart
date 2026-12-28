@@ -8,6 +8,7 @@ import '../../../data/db/app_db.dart';
 import '../../../data/sync/providers.dart';
 import '../../../data/sync/sync_service.dart';
 import '../../auth/auth_provider.dart';
+import '../../schedule/ui/schedule_screen.dart' show relativeDay;
 
 class SetlistsListScreen extends ConsumerWidget {
   const SetlistsListScreen({super.key});
@@ -23,17 +24,10 @@ class SetlistsListScreen extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, size: 20),
-          tooltip: 'Back',
-          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
         title: const Text('Setlists'),
       ),
       floatingActionButton: isLeader
           ? FloatingActionButton.extended(
-              backgroundColor: cs.secondary,
-              foregroundColor: cs.onSecondary,
               onPressed: () => context.push('/setlists/new'),
               icon: const Icon(Icons.add),
               label: const Text('New'),
@@ -50,7 +44,7 @@ class SetlistsListScreen extends ConsumerWidget {
         data: (list) {
           final hasAny = list.isNotEmpty || past.isNotEmpty;
           return RefreshIndicator(
-            color: cs.secondary,
+            color: cs.primary,
             onRefresh: () => ref.read(syncServiceProvider).syncAll(),
             child: !hasAny
                 ? ListView(
@@ -61,7 +55,7 @@ class SetlistsListScreen extends ConsumerWidget {
                         child: EmptyState(
                           icon: Icons.queue_music_outlined,
                           title: 'No setlists yet',
-                          subtitle: 'Pull down to sync.',
+                          subtitle: 'Pull down to refresh.',
                         ),
                       ),
                     ],
@@ -77,11 +71,8 @@ class SetlistsListScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 8, bottom: 10),
                           child: Text(
-                            'PAST',
-                            style: Sanctuary.mono(
-                              fontSize: 11,
-                              color: cs.onSurfaceVariant,
-                            ),
+                            'Past',
+                            style: Sanctuary.display(fontSize: 18),
                           ),
                         ),
                         for (final s in past) ...[
@@ -117,35 +108,18 @@ class _SetlistCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.calendar_today_outlined,
-                    color: cs.primary,
-                    size: 14,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    DateFormat('EEE').format(date).toUpperCase(),
-                    style: Sanctuary.mono(
-                      fontSize: 11,
-                      color: cs.primary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
               Text(
                 DateFormat('EEEE, MMM d').format(date),
                 style: Sanctuary.display(fontSize: 20),
               ),
-              if ((setlist.theme ?? '').isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  setlist.theme!,
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
-                ),
-              ],
+              const SizedBox(height: 2),
+              Text(
+                [
+                  if (!date.isBefore(startOfToday())) relativeDay(date),
+                  if ((setlist.theme ?? '').isNotEmpty) setlist.theme!,
+                ].join(' · '),
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14),
+              ),
             ],
           ),
         ),

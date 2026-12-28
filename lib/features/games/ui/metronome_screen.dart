@@ -148,7 +148,7 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
                 Text('$_bpm',
                     style: Sanctuary.display(fontSize: 64, fontWeight: FontWeight.w700, color: cs.onSurface)),
                 Text('${_tempoName(_bpm)} · BPM',
-                    style: Sanctuary.mono(fontSize: 11, color: cs.onSurfaceVariant)),
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 12),
                 Slider(
                   min: 40,
@@ -182,8 +182,8 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('BEATS PER BAR',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Beats per bar',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -193,8 +193,8 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                Text('FIND A TEMPO',
-                    style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text('Find a tempo',
+                    style: Sanctuary.label(color: cs.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Material(
                   color: Colors.transparent,
@@ -206,7 +206,7 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+                        color: cs.surfaceContainer,
                         border: Border.all(color: cs.outlineVariant),
                         borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
                       ),
@@ -219,8 +219,8 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Text('TEMPO PRESETS',
-              style: Sanctuary.mono(fontSize: 10, color: cs.onSurfaceVariant)),
+          Text('Tempo presets',
+              style: Sanctuary.label(color: cs.onSurfaceVariant)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -250,7 +250,7 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1,
+            color: cs.surfaceContainer,
             border: Border.all(color: cs.outlineVariant),
             borderRadius: BorderRadius.circular(Sanctuary.radiusMd),
           ),
@@ -272,7 +272,7 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
           decoration: BoxDecoration(
             color: active
                 ? cs.primary.withValues(alpha: 0.15)
-                : (isDark ? Sanctuary.glass1 : Sanctuary.lightGlass1),
+                : cs.surfaceContainer,
             border: Border.all(
                 color: active ? cs.primary.withValues(alpha: 0.5) : cs.outlineVariant),
             borderRadius: BorderRadius.circular(Sanctuary.radiusMd),

@@ -152,7 +152,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                           Text(
                             _info!,
                             style: TextStyle(
-                              color: cs.secondary,
+                              color: cs.primary,
                               fontSize: 13,
                             ),
                           ),
