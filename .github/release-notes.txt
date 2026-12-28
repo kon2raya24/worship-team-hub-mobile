@@ -1,4 +1,20 @@
-DON'T TAP UPDATE if you have 0.2.4 or older. Your phone will refuse to install it. Download app-release.apk from github.com/kon2raya24/worship-team-hub-mobile/releases in your browser, uninstall the app, then install the file and sign in.
+DON'T TAP UPDATE if you have 0.2.4 or older. Your phone will refuse to install it. You need to reinstall the app this one time:
 
-What's better:
-- (write what changed here before you publish)
+1. Stay online in the app for a minute so your changes are saved.
+2. In your phone's browser, open the link your leader sent, or go to:
+github.com/kon2raya24/worship-team-hub-mobile/releases
+3. Download app-release.apk under v0.3.0.
+4. Uninstall Worship Team Hub.
+5. Open the file you downloaded, install it and sign in.
+
+If you have 0.2.5, just tap Update.
+
+What's new:
+- A fresh look, in light and dark
+- Home starts with the next service: the songs, their keys and who's serving
+- Say if you can serve, and mark the dates you're away, even offline
+- Leaders see open roles and who can't make it
+- Next and previous song on stage
+- Find songs by key
+
+Settings and Sign out are now easier to find: Settings is at the top of Home, Sign out is under More.
